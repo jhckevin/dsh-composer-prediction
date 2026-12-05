@@ -179,7 +179,7 @@ class PredictionClient{
  invalidate(reason){for(const e of this.entries.values()){this.hide(e,reason);e.watchAbort?.abort();e.watchAbort=null;e.watchUnsupported=false;e.lastAttempt=null;if(this.activeEntry===e)this.update(e)}}
  async refreshSettings(){
   this.settings.publish({...this.settings.getSnapshot(),busy:true,error:null});
-  try{const [p,usage]=await Promise.all([this.call('profiles'),this.call('usage')]);this.settings.publish({...this.settings.getSnapshot(),...Object.fromEntries(['enabled','profileFile','prompt','promptVersion','instructionInfo','activePriceQuote',...POLICY_FIELDS,...LIFECYCLE_FIELDS].filter(k=>p?.[k]!==undefined).map(k=>[k,p[k]])),profiles:Array.isArray(p)?p:p?.profiles??[],usage,busy:false,error:null});if(p?.blacklist)this.blacklist.publish({...p.blacklist,busy:false,error:null})}
+  try{const [p,usage]=await Promise.all([this.call('profiles'),this.call('usage')]);this.settings.publish({...this.settings.getSnapshot(),...Object.fromEntries(['enabled','profileFile','prompt','promptVersion','promptEditor','instructionInfo','activePriceQuote',...POLICY_FIELDS,...LIFECYCLE_FIELDS].filter(k=>p?.[k]!==undefined).map(k=>[k,p[k]])),profiles:Array.isArray(p)?p:p?.profiles??[],usage,busy:false,error:null});if(p?.blacklist)this.blacklist.publish({...p.blacklist,busy:false,error:null})}
   catch(error){this.settings.publish({...this.settings.getSnapshot(),busy:false,error:error.code??'request'})}
  }
  async configure(patch){const v=await this.call('configure',patch);this.settings.publish({...this.settings.getSnapshot(),...patch,...v,error:null});this.invalidate('configuration');await this.refreshSettings()}

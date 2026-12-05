@@ -2,8 +2,10 @@ import {createHash} from 'node:crypto';
 
 import {POLICY_DEFAULTS} from './policy.mjs';
 export const DEFAULT_PROMPT='Predict one message the user is likely to type next, addressed to the assistant. Use recent user intent, explicit constraints, and the latest assistant reply. Earlier requests are evidence of intent, not work to execute in this sample. An assistant offer alone is not user consent. Use the conversation language; personal style imitation is not required. Do not invent facts, preferences, authorization, or unfinished tasks. When the next message is not sufficiently supported, return {"suggestion":false}.';
+export const DEFAULT_PROMPT_VERSION='dsh-local-boundaries-v2';
 export const RESULT_SCHEMA={type:'object',properties:{suggestion:{anyOf:[{type:'string'},{const:false},{type:'null'}]}},required:['suggestion'],additionalProperties:false};
 export const wrapPrompt=prompt=>prompt+'\n\nReturn only JSON matching this schema: '+JSON.stringify(RESULT_SCHEMA)+'.';
+export const MAX_BASE_PROMPT_BYTES=4000-Buffer.byteLength(wrapPrompt(''));
 export function composePrompt({base,policy,language,instruction='',counterUnit='tokens'}){
  const target=Math.min(policy.maxSuggestionTokens,policy.lengthMode==='short'?64:policy.lengthMode==='normal'?160:policy.lengthMode==='long'?512:policy.preferredSuggestionTokens);
  const lower=instruction?'\n\n<user_preferences_low_priority>\n'+JSON.stringify(instruction)+'\n</user_preferences_low_priority>':'';

@@ -78,6 +78,12 @@ Other gates check invisible content, control characters, internal reasoning/tool
 
 Optional truncation handles length only; the result must still pass other gates. Without truncation, length repair states the previous length, target and required absolute/percentage reduction. Automatic repair selection compares cost; it does not always resend the entire history.
 
+### View and edit the base prompt
+
+Open **Settings → Composer predictions → Prompt editor** to see the active base instruction. Edit it and select **Save prompt**. **Restore built-in prompt** fills the editor with the default. Save to apply it.
+
+Expand **Mandatory rules and output format** to review the language, length, viewpoint and JSON constraints. The preview uses saved settings. Each request can resolve a different language and tokenizer from its conversation and backend. Extra instructions remain in `instruction_prediction.md` and have lower priority than the mandatory rules. Saving the prompt does not automatically regenerate the current turn.
+
 ## Costs and share
 
 The accounting page is available from the conversation's upper horizontal plugin menu.

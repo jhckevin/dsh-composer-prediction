@@ -5,9 +5,54 @@ const {BlacklistControls}=require('./blacklist.cjs');
 const {brand}=require('./brand.cjs');
 function Row({label,description,children}){return h('div',{className:'cp-setting-row'},h('div',{className:'cp-row-copy'},h('div',{className:'cp-row-title'},label),description?h('p',null,description):null),h('div',{className:'cp-row-control'},children))}
 function Section({title,description,children,id}){return h('section',{className:'cp-settings-section',id},h('header',null,h('h3',null,title),description?h('p',null,description):null),h('div',{className:'cp-settings-card'},children))}
+function PromptEditor({state,locked,commit,t}){
+ const id=React.useId();
+ const [prompt,setPrompt]=React.useState(null);
+ const [version,setVersion]=React.useState(null);
+ const [status,setStatus]=React.useState(null);
+ const guide=state.promptEditor;
+ if(!guide)return h('p',{className:'cp-card-note',role:'status'},t(state.error?'promptUnavailable':'promptLoading'));
+ const value=prompt??state.prompt??guide.defaultPrompt;
+ const versionValue=version??state.promptVersion??guide.defaultVersion;
+ const bytes=new TextEncoder().encode(value).length;
+ const dirty=value!==state.prompt||versionValue!==state.promptVersion;
+ const invalid=!value.trim()?'promptRequired':bytes>guide.maxBytes?'promptTooLong':
+  !versionValue.trim()||versionValue.length>256?'promptVersionInvalid':null;
+ const restored=value===guide.defaultPrompt&&versionValue===guide.defaultVersion;
+ const update=(setter,value)=>{setter(value);setStatus(null)};
+ const restore=()=>{setPrompt(guide.defaultPrompt);setVersion(guide.defaultVersion);setStatus(null)};
+ const save=async()=>{
+  if(invalid||!dirty||locked)return;
+  setStatus('settingsSaving');
+  try{
+   await commit({prompt:value,promptVersion:versionValue});
+   setPrompt(null);setVersion(null);setStatus('settingsSaved');
+  }catch{setStatus('settingsSaveError')}
+ };
+ return h('div',{className:'cp-prompt-editor'},
+  h('label',{className:'cp-row-title',htmlFor:id},t('prompt')),
+  h('p',{id:id+'-help',className:'cp-prompt-help'},t('promptNote')),
+  h('textarea',{id,className:'cp-textarea',rows:7,value,disabled:locked,
+   'aria-describedby':id+'-help '+id+'-bytes '+id+'-status',
+   'aria-invalid':!!invalid||undefined,onChange:e=>update(setPrompt,e.target.value)}),
+  h('div',{className:'cp-editor-footer'},
+   h('span',{id:id+'-bytes'},bytes+' / '+guide.maxBytes+' UTF-8 bytes'),
+   h('div',{className:'cp-control-group'},
+    h(Button,{size:'sm',variant:'outline',disabled:locked||restored,onClick:restore},t('promptRestore')),
+    h(Button,{size:'sm',variant:'primary',disabled:locked||!dirty||!!invalid,onClick:()=>void save()},t('save')))),
+  h('p',{id:id+'-status',className:'cp-write-status',role:'status'},invalid?t(invalid):status?t(status):dirty?t('unsavedChanges'):null),
+  h('details',{className:'cp-disclosure'},
+   h('summary',null,t('promptRules')),
+   h('p',{className:'cp-prompt-help'},t('promptRulesHelp')),
+   h('pre',{className:'cp-prompt-rules'},guide.rules)),
+  h('details',{className:'cp-disclosure'},
+   h('summary',null,t('promptAdvanced')),
+   h(Row,{label:h('label',{htmlFor:id+'-version'},t('promptVersion'))},
+    h(Input,{id:id+'-version',value:versionValue,disabled:locked,maxLength:256,onChange:e=>update(setVersion,e.target.value)}))));
+}
 function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,configure,refresh,t,UsageView,PriceQuote}){
  const reasoningId=React.useId(),reasoningHelpId=reasoningId+'-help';
- const state=usePredictionSettings(x=>x),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false),[saved,setSaved]=React.useState(false),[draft,setDraft]=React.useState({}),[spec,setSpec]=React.useState(null),[prompt,setPrompt]=React.useState(null),[version,setVersion]=React.useState(null);
+ const state=usePredictionSettings(x=>x),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false),[saved,setSaved]=React.useState(false),[draft,setDraft]=React.useState({}),[spec,setSpec]=React.useState(null);
  React.useEffect(()=>{void refresh()},[refresh]);
  const commit=async patch=>{setBusy(true);setError(false);setSaved(false);try{await configure(patch);setSaved(true)}catch(e){setError(true);throw e}finally{setBusy(false)}};
  const immediate=p=>{void commit(p).catch(()=>{})},locked=busy||state.busy;
@@ -30,6 +75,7 @@ function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,con
  h('p',{className:'cp-card-note'},t('compatibilityHelp')),
  h('details',{className:'cp-disclosure'},h('summary',null,t('contextPolicyTitle')),h('div',{className:'cp-disclosure-content'},
  number('contextTargetTokens','contextTargetTokens',32768,1024,1048576,'contextBudgetHelp'),number('contextQualityCostSlack','contextQualityCostSlack',0.05,0,0.25),number('minRetainedCacheRatio','minRetainedCacheRatio',0.5,0.5,1,'prefixGateHelp')))),
+  h(Section,{title:t('promptSectionTitle'),description:t('promptSectionHelp'),id:'prediction-prompt'},h(PromptEditor,{state,locked,commit,t})),
  h(Section,{title:t('reliabilityTitle'),description:t('reliabilityHelp'),id:'prediction-limits'},
  select('lengthMode','lengthMode','normal',['short','normal','long','custom'].map(v=>[v,t('length'+v)])),
  number('maxSuggestionTokens','maxTokens',999,1,8192,'hardLimitHelp'),value('lengthMode','normal')==='custom'?number('preferredSuggestionTokens','preferredTokens',160,1,8192):null,
@@ -41,8 +87,7 @@ function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,con
  Object.keys(draft).length?h('div',{className:'cp-save-bar',role:'status'},h('span',null,t('unsavedChanges')),h(Button,{variant:'primary',disabled:locked,onClick:saveDraft},t('saveLimits'))):null,
  h(Section,{title:t('blacklistTitle'),description:t('blacklistDescription'),id:'prediction-blacklist'},h(BlacklistControls,{useBlacklist,setBlacklist,t})),
  h(Section,{title:t('instructionsTitle'),description:t('instructionPriority'),id:'prediction-instructions'},
- h('details',{className:'cp-disclosure'},h('summary',null,t('extraInstructions')),h('div',{className:'cp-disclosure-content'},h('code',null,'instruction_prediction.md'),h('textarea',{className:'cp-textarea','aria-label':t('extraInstructions'),rows:5,value:specValue,disabled:locked,onChange:e=>setSpec(e.target.value)}),h('div',{className:'cp-editor-footer'},h('span',null,specBytes+' / 8192 bytes'),h(Button,{size:'sm',variant:'outline',disabled:locked||specBytes>8192,onClick:()=>immediate({instructionText:specValue})},t('saveInstructions'))))),
- h('details',{className:'cp-disclosure'},h('summary',null,t('prompt')),h('div',{className:'cp-disclosure-content'},h('p',{className:'cp-card-note'},t('promptNote')),h('textarea',{className:'cp-textarea','aria-label':t('prompt'),rows:6,maxLength:4000,value:prompt??state.prompt??'',disabled:locked,onChange:e=>setPrompt(e.target.value)}),h(Row,{label:t('promptVersion')},h(Input,{value:version??state.promptVersion??'',disabled:locked,'aria-label':t('promptVersion'),onChange:e=>setVersion(e.target.value)})),h(Button,{size:'sm',variant:'outline',disabled:locked,onClick:()=>immediate({prompt:prompt??state.prompt??'',promptVersion:version??state.promptVersion??''})},t('save'))))),
+ h('details',{className:'cp-disclosure'},h('summary',null,t('extraInstructions')),h('div',{className:'cp-disclosure-content'},h('code',null,'instruction_prediction.md'),h('textarea',{className:'cp-textarea','aria-label':t('extraInstructions'),rows:5,value:specValue,disabled:locked,onChange:e=>setSpec(e.target.value)}),h('div',{className:'cp-editor-footer'},h('span',null,specBytes+' / 8192 bytes'),h(Button,{size:'sm',variant:'outline',disabled:locked||specBytes>8192,onClick:()=>immediate({instructionText:specValue})},t('saveInstructions')))))),
  h(Section,{title:t('usageTitle'),description:t('usageHelp'),id:'prediction-usage'},h('div',{className:'cp-section-actions'},h(Button,{size:'sm',variant:'outline',disabled:locked,onClick:()=>{void refresh()}},t('refresh'))),h(UsageView,{usage:state.usage,t})),
  h(Section,{title:t('aboutTitle'),id:'prediction-about'},h('div',{className:'cp-about'},h('strong',null,'Composer Prediction · '+brand.version),h('p',null,t('localPreview')),h('p',null,t('nativeUpdateHelp')),h('p',null,t('privacy')),h('details',null,h('summary',null,t('releaseNotes')),h('ul',null,['releaseUI','releaseBlacklist','releaseValidation','releaseCache'].map(k=>h('li',{key:k},t(k))))))),
  h('div',{className:'cp-write-status','aria-live':'polite'},error||state.error?h('p',{role:'alert'},t('settingsSaveError')):saved?h('p',null,t('settingsSaved')):locked?h('p',null,t('settingsSaving')):null));

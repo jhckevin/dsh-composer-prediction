@@ -4,9 +4,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { normalizeUsage, quotePrice, priceUsage } from './billing.mjs';
 import { profileCacheScope } from './profiles.mjs';
 import {POLICY_DEFAULTS,POLICY_KEYS,validatePolicy,parsePrediction,checkPrediction,languageContext,priceAtoms,priceEvidence} from './policy.mjs';
-import {DEFAULT_PROMPT,RESULT_SCHEMA,wrapPrompt,composePrompt,repairPrompt,repairSnapshot,repairProfile,classifyFailure,retryDelay,abortableDelay} from './recovery.mjs';
+import {DEFAULT_PROMPT,DEFAULT_PROMPT_VERSION,MAX_BASE_PROMPT_BYTES,RESULT_SCHEMA,wrapPrompt,composePrompt,repairPrompt,repairSnapshot,repairProfile,classifyFailure,retryDelay,abortableDelay} from './recovery.mjs';
 import {resolveCounter,selectedTokenizer} from './token-counter.mjs';
-export {DEFAULT_PROMPT,RESULT_SCHEMA,wrapPrompt};
+export {DEFAULT_PROMPT,DEFAULT_PROMPT_VERSION,RESULT_SCHEMA,wrapPrompt};
 const digest = x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const clone = x => JSON.parse(JSON.stringify(x));
 export function parseSuggestion(text){return parsePrediction(text).suggestion}
@@ -19,7 +19,7 @@ export function acceptKey(event, input, {menuOpen=false,paragraphCount=1}={}) {
 export class PredictionEngine {
  constructor({prepareReasoning=async({profile,snapshot})=>({profile,snapshot}),balanceWatchdog,enforceBilling=false,profiles,ledger,run,parentRun,costGate,counterFor=resolveCounter,delay=abortableDelay,audit=async()=>{},now=()=>Date.now(),config={},quoteForParent=()=>null,validateSnapshot=()=>true,validateSnapshotAsync=null,onEvent=()=>{},onAttempt=()=>{},resultCache=null}) {
   Object.assign(this,{prepareReasoning,balanceWatchdog,enforceBilling,profiles,ledger,run,parentRun,costGate,quoteForParent,validateSnapshot,validateSnapshotAsync,onEvent,onAttempt,resultCache,counterFor,delay,audit,now});
-  this.config={enabled:false,prompt:DEFAULT_PROMPT,promptVersion:'dsh-local-boundaries-v2',timeoutMs:30000,liveSampleRate:1,catchUpSampleRate:1,maxSessions:64,...POLICY_DEFAULTS,...config};
+  this.config={enabled:false,prompt:DEFAULT_PROMPT,promptVersion:DEFAULT_PROMPT_VERSION,timeoutMs:30000,liveSampleRate:1,catchUpSampleRate:1,maxSessions:64,...POLICY_DEFAULTS,...config};
   this.configure(Object.fromEntries(['enabled','prompt','promptVersion','timeoutMs','liveSampleRate','catchUpSampleRate',...POLICY_KEYS].map(k=>[k,this.config[k]])),{validateOnly:true});
   this.recoverySelector=new RecoverySelector({now,quoteForParent});this.epoch=0;this.snapshots=new Map();this.jobs=new Map();this.results=new Map();this.manualOutcomes=new Map();this.failureDrafts=new Map();this.disposed=false;
  }
@@ -45,7 +45,7 @@ export class PredictionEngine {
   const allowed=['enabled','prompt','promptVersion','timeoutMs','liveSampleRate','catchUpSampleRate',...POLICY_KEYS];
   validatePolicy(next);
   if(Object.keys(next).some(k=>!allowed.includes(k)))throw new Error('unknown setting');
-  if(next.prompt!==undefined&&(typeof next.prompt!=='string'||!next.prompt.trim()||Buffer.byteLength(wrapPrompt(next.prompt))>4000))throw new Error('prompt exceeds native 4000 byte limit');
+  if(next.prompt!==undefined&&(typeof next.prompt!=='string'||!next.prompt.trim()||Buffer.byteLength(next.prompt)>MAX_BASE_PROMPT_BYTES))throw new Error('prompt exceeds native 4000 byte limit');
   if(next.promptVersion!==undefined&&(typeof next.promptVersion!=='string'||!next.promptVersion.trim()||next.promptVersion.length>256))throw new Error('invalid prompt version');
   if(next.enabled!==undefined&&typeof next.enabled!=='boolean')throw new Error('enabled must be boolean');
   for(const k of ['liveSampleRate','catchUpSampleRate'])if(next[k]!==undefined&&(!Number.isFinite(next[k])||next[k]<0||next[k]>1))throw new Error('invalid sample rate');
@@ -54,6 +54,14 @@ export class PredictionEngine {
  }
  changed(){this.recoverySelector?.clear();this.epoch++;for(const id of this.jobs.keys())this.cancel(id,'configuration_changed');this.results.clear();this.manualOutcomes.clear();this.failureDrafts.clear()}
  settings(){return {enabled:this.config.enabled,prompt:this.config.prompt,promptVersion:this.config.promptVersion,timeoutMs:this.config.timeoutMs,liveSampleRate:this.config.liveSampleRate,catchUpSampleRate:this.config.catchUpSampleRate,...Object.fromEntries(POLICY_KEYS.map(k=>[k,this.config[k]])),profile:this.profiles.publicCurrent?.()??null,promptParity:this.config.promptVersion.startsWith('dsh-')?'reconstructed':'user-supplied-unverified'}}
+ promptEditor(){
+  return {
+   defaultPrompt:DEFAULT_PROMPT,
+   defaultVersion:DEFAULT_PROMPT_VERSION,
+   maxBytes:MAX_BASE_PROMPT_BYTES,
+   rules:composePrompt({base:'',policy:this.config,language:languageContext({},this.config)}).trimStart()
+  };
+ }
  state(id){const s=this.snapshots.get(id);return {sessionId:id,turnId:s?.turnId??null,revision:s?.revision??null,available:!!s&&s.eligible!==false,loading:this.jobs.has(id),result:this.results.get(id)??null,settings:this.settings()}}
  identity(snapshot){
   const profile=this.profiles.current?.()??null;

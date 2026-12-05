@@ -21,7 +21,7 @@ async function fixture({quote={status:'unpriced'},sample,threadAccounting,proces
  globalThis.window=window;globalThis.document=document;globalThis.HTMLElement=window.HTMLElement;globalThis.Element=window.Element;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
  let localeChoice=null;const localeListeners=new Set();
  const menuContributions=[],registrations=[],effects=[],calls=[],connection=observable({id:1}),inputSource=observable(input()),sessionSource=observable(session());
- let settings={enabled:true,profileFile,prompt:'Suggest next message',promptVersion:'v1'};
+ let settings={enabled:true,profileFile,prompt:'Suggest next message',promptVersion:'v1',promptEditor:{defaultPrompt:'Built-in test prompt',defaultVersion:'builtin-v1',maxBytes:3845,rules:'MANDATORY PREDICTION RULES'}};
  const rpc={async call(channel,method,payload,signal){
   calls.push({channel,method,payload,signal});
   let value=null;
@@ -390,5 +390,40 @@ test('reasoning selector defaults minimum and saves only explicit user changes',
  await act(async()=>f.document.querySelector('.cp-save-bar button').click());await flush();
  assert.equal(f.calls.filter(x=>x.method==='configure').at(-1).payload.reasoningMode,'configured');
  assert.equal(select.value,'configured');assert.equal(f.calls.filter(x=>x.method==='sample').length,0);
+ }finally{await f.close()}
+});
+
+test('prompt editor previews constraints and requires explicit save after edits or restore',async()=>{
+ const f=await fixture({showComposer:false});try{
+  const section=f.document.querySelector('#prediction-prompt');
+  const editor=section.querySelector('textarea');
+  const [restore,save]=section.querySelectorAll('.cp-control-group button');
+  const writes=()=>f.calls.filter(x=>x.method==='configure');
+  const {Simulate}=qa('react-dom/test-utils');
+  const edit=async value=>act(async()=>{editor.value=value;Simulate.change(editor);});
+  assert.equal(editor.value,'Suggest next message');
+  assert.equal(editor.labels.length,1);
+  assert.match(section.querySelector('pre').textContent,/MANDATORY PREDICTION RULES/);
+  assert.equal(save.disabled,true);
+
+  await edit('你'.repeat(1400));
+  assert.equal(editor.getAttribute('aria-invalid'),'true');
+  assert.equal(save.disabled,true);
+  assert.equal(writes().length,0);
+
+  await edit('Keep the suggestion brief.');
+  assert.equal(save.disabled,false);
+  assert.equal(writes().length,0);
+  await act(async()=>save.click());await flush();
+  assert.equal(writes().at(-1).payload.prompt,'Keep the suggestion brief.');
+
+  await act(async()=>restore.click());
+  assert.equal(editor.value,'Built-in test prompt');
+  assert.equal(writes().length,1);
+  await act(async()=>save.click());await flush();
+  assert.equal(writes().length,2);
+  assert.equal(writes().at(-1).payload.prompt,'Built-in test prompt');
+  assert.equal(writes().at(-1).payload.promptVersion,'builtin-v1');
+  assert.equal(f.calls.filter(x=>x.method==='sample').length,0);
  }finally{await f.close()}
 });

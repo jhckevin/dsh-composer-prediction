@@ -222,3 +222,27 @@ test('reasoning mode persists, validates and isolates cached results',async t=>{
  const n=h.adapter.calls.length;await h.controller.sample({sessionId:session.id,expectedTurnId:1,trigger:'live'});assert.equal(h.adapter.calls.length,n);
  await assert.rejects(h.controller.configure({reasoningMode:'typo'}));assert.equal(h.controller.engine.settings().reasoningMode,'minimum');
 });
+
+test('editing the base prompt preserves mandatory rules and does not regenerate an existing turn',async t=>{
+ const h=await mountHost(t),{session}=await completedSession(h);
+ const before=structuredClone(session.snapshotEvents());
+ const request={sessionId:session.id,expectedTurnId:1};
+ await h.controller.sample({...request,trigger:'catch_up'});
+ const guide=(await h.controller.profiles()).promptEditor;
+ const prompt='Focus on the next concrete user decision.';
+ await h.controller.configure({prompt});
+ assert.equal(JSON.parse(await readFile(join(h.directory,'settings.json'),'utf8')).prompt,prompt);
+ assert.equal((await h.controller.profiles()).prompt,prompt);
+ await assert.rejects(h.controller.configure({prompt:'界'.repeat(Math.floor(guide.maxBytes/3)+1)}));
+ assert.equal((await h.controller.profiles()).prompt,prompt);
+
+ const passive=await h.controller.sample({...request,trigger:'live'});
+ assert.equal(passive.reason,'cache-only');
+ assert.equal(h.adapter.calls.length,1);
+ await h.controller.sample({...request,trigger:'manual_retry',requestId:'prompt-editor-test'});
+ const sent=h.adapter.calls.at(-1).messages.at(-1).content[0].text;
+ assert.ok(sent.startsWith(prompt));
+ assert.match(sent,/MANDATORY PREDICTION RULES/);
+ assert.match(sent,/Return only JSON matching this schema/);
+ assert.deepEqual(session.snapshotEvents(),before);
+});

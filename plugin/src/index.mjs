@@ -23,7 +23,7 @@ import { UsageLedger, quotePrice } from './core/billing.mjs';
 import { CostGate } from './core/budget.mjs';
 import { createDSHProjection,createDSHHooks } from './core/dsh-projection.mjs';
 import { InstanceLease } from './core/ownership.mjs';
-import { PredictionEngine, DEFAULT_PROMPT } from './core/engine.mjs';
+import { PredictionEngine, DEFAULT_PROMPT, DEFAULT_PROMPT_VERSION } from './core/engine.mjs';
 import { runTransport, collectDSHStream } from './core/transports.mjs';
 import { mountRpc } from './client/host-rpc.mjs';
 export const name='composer-prediction';
@@ -39,7 +39,7 @@ export const Config=z.object({
  catchUpSampleRate:z.number().min(0).max(1).default(1),
  ...Object.fromEntries(POLICY_KEYS.map(k=>[k,(typeof POLICY_DEFAULTS[k]==='boolean'?z.boolean():typeof POLICY_DEFAULTS[k]==='number'?z.number():z.string()).default(POLICY_DEFAULTS[k])])),
  prompt:z.string().default(DEFAULT_PROMPT),
- promptVersion:z.string().default('dsh-local-boundaries-v2')
+ promptVersion:z.string().default(DEFAULT_PROMPT_VERSION)
 });
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const detached=x=>JSON.parse(JSON.stringify(x));
@@ -222,7 +222,7 @@ export async function createController(ctx,config){
   return {...pref,phase,balance:balanceState(id),events:lifecycle.events(id),watchdog:lifecycle.watchdog.policy(id,record?.mapping.tokens??0),queued:coordinator.pending.has(id)};
  }
  const controller={
-  async profiles(){const instructionInfo=syncInstructions();return {instructionInfo,blacklist:blacklist.publicState(),profiles:[{id:'parent',filePath:'parent',label:'父请求后端'},...await manager.list()],...engine.settings(),...lifecycle.config,profileFile:selected,activePriceQuote:quotePrice(profiles.current(),new Date().toISOString())}},
+  async profiles(){const instructionInfo=syncInstructions();return {instructionInfo,promptEditor:engine.promptEditor(),blacklist:blacklist.publicState(),profiles:[{id:'parent',filePath:'parent',label:'父请求后端'},...await manager.list()],...engine.settings(),...lifecycle.config,profileFile:selected,activePriceQuote:quotePrice(profiles.current(),new Date().toISOString())}},
   blacklist(){return blacklist.publicState()},
   setBlacklist(payload){
    const ids=new Set([...Object.keys(lifecycle.saved.threads),...lifecycle.records.keys(),...engine.snapshots.keys(),...engine.jobs.keys(),...coordinator.pending.keys()]);

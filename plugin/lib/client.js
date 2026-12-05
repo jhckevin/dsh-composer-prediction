@@ -85,6 +85,7 @@ const CSS=`
 .cp-setting-row{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:17px 18px;min-width:0}.cp-setting-row+.cp-setting-row{border-top:1px solid var(--dsw-alias-border-l2)}.cp-row-copy{min-width:0;flex:1}.cp-row-title{font-size:13px;line-height:1.6;font-weight:500}.cp-row-copy p{font-size:12px;line-height:1.6;margin:4px 0 0;color:var(--dsw-alias-label-secondary);max-width:510px}.cp-row-control{flex:none;max-width:58%;display:flex;align-items:center;justify-content:flex-end;gap:8px}.cp-control-group{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.cp-row-control .cp-number{width:112px}
 .cp-select{box-sizing:border-box;max-width:280px;width:100%;min-width:132px;height:36px;padding:0 30px 0 12px;font:inherit;font-size:12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;color:var(--dsw-alias-label-primary);background:var(--dsw-specific-input-major);text-overflow:ellipsis}.cp-select:focus-visible,.cp-textarea:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.cp-card-note{margin:0;padding:14px 18px;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);border-top:1px solid var(--dsw-alias-border-l2)}
 .cp-disclosure{border-top:1px solid var(--dsw-alias-border-l2)}.cp-disclosure summary{padding:14px 18px;cursor:pointer;line-height:1.6;font-size:12px;color:var(--dsw-alias-label-secondary)}.cp-disclosure-content{padding:0 18px 18px}.cp-disclosure-content>.cp-setting-row{padding-left:0;padding-right:0}.cp-disclosure-content>.cp-card-note{padding-left:0;padding-right:0}.cp-textarea{display:block;box-sizing:border-box;width:100%;resize:vertical;min-height:110px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;padding:12px;background:var(--dsw-specific-input-major);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.7;margin-top:10px}.cp-editor-footer,.cp-section-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;font-size:11px;color:var(--dsw-alias-label-tertiary)}.cp-section-actions{padding:14px 18px 0;justify-content:flex-end}.cp-save-bar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;margin-top:20px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-specific-input-major);font-size:12px;box-shadow:0 4px 22px #0002}
+.cp-prompt-editor{min-width:0;padding:16px 18px}.cp-prompt-help{margin:6px 0;font-size:12px;line-height:1.65;color:var(--dsw-alias-label-secondary)}.cp-prompt-rules{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65}.cp-prompt-editor .cp-editor-footer{flex-wrap:wrap}.cp-prompt-editor .cp-write-status{margin:6px 0}
 .cp-about{padding:18px;font-size:12px;line-height:1.75}.cp-about p{color:var(--dsw-alias-label-secondary);margin:8px 0}.cp-about summary{cursor:pointer}.cp-about ul{padding-inline-start:20px;color:var(--dsw-alias-label-secondary)}.cp-write-status{min-height:25px;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dsh-prediction-settings .dsh-prediction-usage{max-height:none;padding:14px 18px 18px;font-size:12px;line-height:1.6}.dsh-prediction-settings .dsh-prediction-usage dl{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.dsh-prediction-settings .dsh-prediction-usage dd{font-size:15px;margin-top:3px;font-variant-numeric:tabular-nums}
 .cp-settings-page [data-dsh-prediction-blacklist]{border:0;padding:0;margin:0;min-width:0}.cp-settings-page [data-dsh-prediction-blacklist]>legend{display:none}.cp-settings-page [data-dsh-prediction-blacklist]>p,.cp-settings-page [data-dsh-prediction-blacklist]>strong,.cp-settings-page [data-dsh-prediction-blacklist]>ul{display:block;margin:0;padding:12px 18px;font-size:12px;line-height:1.7}.cp-settings-page [data-dsh-prediction-blacklist]>strong{padding-bottom:4px;color:var(--dsw-alias-label-secondary)}.cp-settings-page [data-dsh-prediction-blacklist] .dsh-prediction-field{margin:0;padding:12px 18px}.cp-settings-page [data-dsh-prediction-blacklist] li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;overflow-wrap:anywhere}.cp-settings-page .dsh-prediction-price{padding:14px 18px}
@@ -333,7 +334,7 @@ class PredictionClient{
  invalidate(reason){for(const e of this.entries.values()){this.hide(e,reason);e.watchAbort?.abort();e.watchAbort=null;e.watchUnsupported=false;e.lastAttempt=null;if(this.activeEntry===e)this.update(e)}}
  async refreshSettings(){
   this.settings.publish({...this.settings.getSnapshot(),busy:true,error:null});
-  try{const [p,usage]=await Promise.all([this.call('profiles'),this.call('usage')]);this.settings.publish({...this.settings.getSnapshot(),...Object.fromEntries(['enabled','profileFile','prompt','promptVersion','instructionInfo','activePriceQuote',...POLICY_FIELDS,...LIFECYCLE_FIELDS].filter(k=>p?.[k]!==undefined).map(k=>[k,p[k]])),profiles:Array.isArray(p)?p:p?.profiles??[],usage,busy:false,error:null});if(p?.blacklist)this.blacklist.publish({...p.blacklist,busy:false,error:null})}
+  try{const [p,usage]=await Promise.all([this.call('profiles'),this.call('usage')]);this.settings.publish({...this.settings.getSnapshot(),...Object.fromEntries(['enabled','profileFile','prompt','promptVersion','promptEditor','instructionInfo','activePriceQuote',...POLICY_FIELDS,...LIFECYCLE_FIELDS].filter(k=>p?.[k]!==undefined).map(k=>[k,p[k]])),profiles:Array.isArray(p)?p:p?.profiles??[],usage,busy:false,error:null});if(p?.blacklist)this.blacklist.publish({...p.blacklist,busy:false,error:null})}
   catch(error){this.settings.publish({...this.settings.getSnapshot(),busy:false,error:error.code??'request'})}
  }
  async configure(patch){const v=await this.call('configure',patch);this.settings.publish({...this.settings.getSnapshot(),...patch,...v,error:null});this.invalidate('configuration');await this.refreshSettings()}
@@ -503,6 +504,9 @@ Object.assign(module.exports.en,{balanceWatchdogHelp:'Arm only after a real main
 
 Object.assign(module.exports.zh,{reasoningMode:'预测思考策略',reasoningMinimum:'关闭／最低（默认）',reasoningConfigured:'按后端配置',reasoningHelp:'默认能关闭就关闭，否则使用模型最低档。选择“按后端配置”后，使用父请求或所选配置文件的思考参数，可能产生更多思考费用。修改后需保存；当前轮不自动重算，需手动触发。',saveLimits:'保存设置'});
 Object.assign(module.exports.en,{reasoningMode:'Prediction reasoning',reasoningMinimum:'Off / minimum (default)',reasoningConfigured:'Use backend configuration',reasoningHelp:'Thinking is disabled when supported; otherwise the model minimum is used. Backend configuration uses the parent request or selected profile controls and may cost more. Save to apply. The current turn is not automatically regenerated; retry manually.',saveLimits:'Save settings'});
+
+Object.assign(module.exports.en,{"promptSectionTitle":"Prompt editor","promptSectionHelp":"Review and edit the base instruction used for next-message predictions.","prompt":"Base prediction prompt","promptNote":"Describe the next user message you want the model to predict. The plugin appends the mandatory rules and output format when generating a suggestion.","promptRestore":"Restore built-in prompt","promptRules":"Mandatory rules and output format","promptRulesHelp":"Read-only template based on saved settings. Each request may resolve a different language and tokenizer from its conversation and backend.","promptAdvanced":"Advanced metadata","promptRequired":"Enter a non-empty base prompt.","promptTooLong":"Shorten the base prompt to fit the UTF-8 byte limit.","promptVersionInvalid":"Enter a prompt version between 1 and 256 characters.","promptUnavailable":"Could not load the prompt. Refresh settings and try again.","promptLoading":"Loading saved prediction prompt…"});
+Object.assign(module.exports.zh,{"promptSectionTitle":"底层预测提示词","promptSectionHelp":"查看和编辑生成下一条消息时使用的基础指令。","prompt":"基础提示词","promptNote":"描述希望模型预测怎样的下一条用户消息。生成时，插件会附加强制规则和输出格式。","promptRestore":"恢复内置提示词","promptRules":"强制规则与输出格式","promptRulesHelp":"这是按已保存设置生成的只读模板。每次请求的语言和计数方式可能随会话和后端调整。","promptAdvanced":"高级信息","promptRequired":"基础提示词不能为空。","promptTooLong":"请缩短基础提示词，使其符合 UTF-8 字节上限。","promptVersionInvalid":"请输入 1 至 256 个字符的提示词版本。","promptUnavailable":"无法载入提示词。请刷新设置后重试。","promptLoading":"正在载入已保存的提示词…"});
 
 },
 "policy-fields.cjs":function(module,exports,require){
@@ -700,9 +704,54 @@ const {BlacklistControls}=require('./blacklist.cjs');
 const {brand}=require('./brand.cjs');
 function Row({label,description,children}){return h('div',{className:'cp-setting-row'},h('div',{className:'cp-row-copy'},h('div',{className:'cp-row-title'},label),description?h('p',null,description):null),h('div',{className:'cp-row-control'},children))}
 function Section({title,description,children,id}){return h('section',{className:'cp-settings-section',id},h('header',null,h('h3',null,title),description?h('p',null,description):null),h('div',{className:'cp-settings-card'},children))}
+function PromptEditor({state,locked,commit,t}){
+ const id=React.useId();
+ const [prompt,setPrompt]=React.useState(null);
+ const [version,setVersion]=React.useState(null);
+ const [status,setStatus]=React.useState(null);
+ const guide=state.promptEditor;
+ if(!guide)return h('p',{className:'cp-card-note',role:'status'},t(state.error?'promptUnavailable':'promptLoading'));
+ const value=prompt??state.prompt??guide.defaultPrompt;
+ const versionValue=version??state.promptVersion??guide.defaultVersion;
+ const bytes=new TextEncoder().encode(value).length;
+ const dirty=value!==state.prompt||versionValue!==state.promptVersion;
+ const invalid=!value.trim()?'promptRequired':bytes>guide.maxBytes?'promptTooLong':
+  !versionValue.trim()||versionValue.length>256?'promptVersionInvalid':null;
+ const restored=value===guide.defaultPrompt&&versionValue===guide.defaultVersion;
+ const update=(setter,value)=>{setter(value);setStatus(null)};
+ const restore=()=>{setPrompt(guide.defaultPrompt);setVersion(guide.defaultVersion);setStatus(null)};
+ const save=async()=>{
+  if(invalid||!dirty||locked)return;
+  setStatus('settingsSaving');
+  try{
+   await commit({prompt:value,promptVersion:versionValue});
+   setPrompt(null);setVersion(null);setStatus('settingsSaved');
+  }catch{setStatus('settingsSaveError')}
+ };
+ return h('div',{className:'cp-prompt-editor'},
+  h('label',{className:'cp-row-title',htmlFor:id},t('prompt')),
+  h('p',{id:id+'-help',className:'cp-prompt-help'},t('promptNote')),
+  h('textarea',{id,className:'cp-textarea',rows:7,value,disabled:locked,
+   'aria-describedby':id+'-help '+id+'-bytes '+id+'-status',
+   'aria-invalid':!!invalid||undefined,onChange:e=>update(setPrompt,e.target.value)}),
+  h('div',{className:'cp-editor-footer'},
+   h('span',{id:id+'-bytes'},bytes+' / '+guide.maxBytes+' UTF-8 bytes'),
+   h('div',{className:'cp-control-group'},
+    h(Button,{size:'sm',variant:'outline',disabled:locked||restored,onClick:restore},t('promptRestore')),
+    h(Button,{size:'sm',variant:'primary',disabled:locked||!dirty||!!invalid,onClick:()=>void save()},t('save')))),
+  h('p',{id:id+'-status',className:'cp-write-status',role:'status'},invalid?t(invalid):status?t(status):dirty?t('unsavedChanges'):null),
+  h('details',{className:'cp-disclosure'},
+   h('summary',null,t('promptRules')),
+   h('p',{className:'cp-prompt-help'},t('promptRulesHelp')),
+   h('pre',{className:'cp-prompt-rules'},guide.rules)),
+  h('details',{className:'cp-disclosure'},
+   h('summary',null,t('promptAdvanced')),
+   h(Row,{label:h('label',{htmlFor:id+'-version'},t('promptVersion'))},
+    h(Input,{id:id+'-version',value:versionValue,disabled:locked,maxLength:256,onChange:e=>update(setVersion,e.target.value)}))));
+}
 function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,configure,refresh,t,UsageView,PriceQuote}){
  const reasoningId=React.useId(),reasoningHelpId=reasoningId+'-help';
- const state=usePredictionSettings(x=>x),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false),[saved,setSaved]=React.useState(false),[draft,setDraft]=React.useState({}),[spec,setSpec]=React.useState(null),[prompt,setPrompt]=React.useState(null),[version,setVersion]=React.useState(null);
+ const state=usePredictionSettings(x=>x),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false),[saved,setSaved]=React.useState(false),[draft,setDraft]=React.useState({}),[spec,setSpec]=React.useState(null);
  React.useEffect(()=>{void refresh()},[refresh]);
  const commit=async patch=>{setBusy(true);setError(false);setSaved(false);try{await configure(patch);setSaved(true)}catch(e){setError(true);throw e}finally{setBusy(false)}};
  const immediate=p=>{void commit(p).catch(()=>{})},locked=busy||state.busy;
@@ -725,6 +774,7 @@ function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,con
  h('p',{className:'cp-card-note'},t('compatibilityHelp')),
  h('details',{className:'cp-disclosure'},h('summary',null,t('contextPolicyTitle')),h('div',{className:'cp-disclosure-content'},
  number('contextTargetTokens','contextTargetTokens',32768,1024,1048576,'contextBudgetHelp'),number('contextQualityCostSlack','contextQualityCostSlack',0.05,0,0.25),number('minRetainedCacheRatio','minRetainedCacheRatio',0.5,0.5,1,'prefixGateHelp')))),
+  h(Section,{title:t('promptSectionTitle'),description:t('promptSectionHelp'),id:'prediction-prompt'},h(PromptEditor,{state,locked,commit,t})),
  h(Section,{title:t('reliabilityTitle'),description:t('reliabilityHelp'),id:'prediction-limits'},
  select('lengthMode','lengthMode','normal',['short','normal','long','custom'].map(v=>[v,t('length'+v)])),
  number('maxSuggestionTokens','maxTokens',999,1,8192,'hardLimitHelp'),value('lengthMode','normal')==='custom'?number('preferredSuggestionTokens','preferredTokens',160,1,8192):null,
@@ -736,8 +786,7 @@ function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,con
  Object.keys(draft).length?h('div',{className:'cp-save-bar',role:'status'},h('span',null,t('unsavedChanges')),h(Button,{variant:'primary',disabled:locked,onClick:saveDraft},t('saveLimits'))):null,
  h(Section,{title:t('blacklistTitle'),description:t('blacklistDescription'),id:'prediction-blacklist'},h(BlacklistControls,{useBlacklist,setBlacklist,t})),
  h(Section,{title:t('instructionsTitle'),description:t('instructionPriority'),id:'prediction-instructions'},
- h('details',{className:'cp-disclosure'},h('summary',null,t('extraInstructions')),h('div',{className:'cp-disclosure-content'},h('code',null,'instruction_prediction.md'),h('textarea',{className:'cp-textarea','aria-label':t('extraInstructions'),rows:5,value:specValue,disabled:locked,onChange:e=>setSpec(e.target.value)}),h('div',{className:'cp-editor-footer'},h('span',null,specBytes+' / 8192 bytes'),h(Button,{size:'sm',variant:'outline',disabled:locked||specBytes>8192,onClick:()=>immediate({instructionText:specValue})},t('saveInstructions'))))),
- h('details',{className:'cp-disclosure'},h('summary',null,t('prompt')),h('div',{className:'cp-disclosure-content'},h('p',{className:'cp-card-note'},t('promptNote')),h('textarea',{className:'cp-textarea','aria-label':t('prompt'),rows:6,maxLength:4000,value:prompt??state.prompt??'',disabled:locked,onChange:e=>setPrompt(e.target.value)}),h(Row,{label:t('promptVersion')},h(Input,{value:version??state.promptVersion??'',disabled:locked,'aria-label':t('promptVersion'),onChange:e=>setVersion(e.target.value)})),h(Button,{size:'sm',variant:'outline',disabled:locked,onClick:()=>immediate({prompt:prompt??state.prompt??'',promptVersion:version??state.promptVersion??''})},t('save'))))),
+ h('details',{className:'cp-disclosure'},h('summary',null,t('extraInstructions')),h('div',{className:'cp-disclosure-content'},h('code',null,'instruction_prediction.md'),h('textarea',{className:'cp-textarea','aria-label':t('extraInstructions'),rows:5,value:specValue,disabled:locked,onChange:e=>setSpec(e.target.value)}),h('div',{className:'cp-editor-footer'},h('span',null,specBytes+' / 8192 bytes'),h(Button,{size:'sm',variant:'outline',disabled:locked||specBytes>8192,onClick:()=>immediate({instructionText:specValue})},t('saveInstructions')))))),
  h(Section,{title:t('usageTitle'),description:t('usageHelp'),id:'prediction-usage'},h('div',{className:'cp-section-actions'},h(Button,{size:'sm',variant:'outline',disabled:locked,onClick:()=>{void refresh()}},t('refresh'))),h(UsageView,{usage:state.usage,t})),
  h(Section,{title:t('aboutTitle'),id:'prediction-about'},h('div',{className:'cp-about'},h('strong',null,'Composer Prediction · '+brand.version),h('p',null,t('localPreview')),h('p',null,t('nativeUpdateHelp')),h('p',null,t('privacy')),h('details',null,h('summary',null,t('releaseNotes')),h('ul',null,['releaseUI','releaseBlacklist','releaseValidation','releaseCache'].map(k=>h('li',{key:k},t(k))))))),
  h('div',{className:'cp-write-status','aria-live':'polite'},error||state.error?h('p',{role:'alert'},t('settingsSaveError')):saved?h('p',null,t('settingsSaved')):locked?h('p',null,t('settingsSaving')):null));

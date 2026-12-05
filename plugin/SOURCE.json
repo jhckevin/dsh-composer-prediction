@@ -19,11 +19,11 @@
   "remoteNodeVersion": "24.22.2",
   "artifacts": {
     "lib/dsh-native.mjs.map": "17619b879a6d3ac566c1fd877655c6b3b6e229461cf4bcb61ca42b39e7a8abd6",
-    "lib/client.js": "d6640b34bd35dee7760b6bb6300d61b8a5caa02d12fc25451d8e441100a1fde8",
+    "lib/client.js": "0be5c286529e0070db1bd5a6b3dacb1cbe261a91e72056cce08a0babd43f2219",
     "lib/tokenizer-runtime.mjs": "673d478f7d60996e9f621bc6bd12899e48ea0313d5564d3995e4c0d29478e645",
     "lib/dsh-native.mjs": "289387b9ad14bcfe8f67b3030f0cfdf8e8e53015e03241f94abaa2f570bb152e",
     "lib/schema.mjs.map": "27f2ae8243eae4e473cebb83f00718b3b934851c290f8418331841078b18de19",
-    "lib/client.js.map": "ef22ca070693b671ab3d5985d9b82de7a597d9d617ffd8596f20743c3f387c0f",
+    "lib/client.js.map": "47913b54bb027d398749fddb88b48d5fb721c3e4a3cd91e16e4d1ea6d837124b",
     "lib/schema.mjs": "d884840a5871239ce3e105de464c35014de7dcbb8f5793aa213b8588cb74de0d"
   },
   "verification": {
