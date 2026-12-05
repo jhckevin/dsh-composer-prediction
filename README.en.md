@@ -10,9 +10,9 @@ An unofficial next-message prediction plugin for DeepSeek Harness. After a norma
 
 Prioritizes context-cache reuse and records each prediction request's cost. Supports DeepSeek, OpenAI Responses, Anthropic Messages and Chat Completions.
 
-![Composer component test](plugin/assets/screenshots/composer-en.png)
+[![Desktop recording: next-message prediction, Tab to accept, and cost view](plugin/assets/screenshots/desktop-demo.gif)](https://github.com/jhckevin/dsh-composer-prediction/releases/download/v0.8.0-beta.4/dsh-composer-prediction-desktop-demo.mp4)
 
-*Captured from actual plugin components with demo conversation data, not a user's chat.*
+Recorded on Windows with DSH Desktop 0.2.2-rc.5 and plugin 0.8.0-beta.3. The demo uses a synthetic conversation, and the amounts are estimates for this session. [Watch the full MP4 (25 seconds)](https://github.com/jhckevin/dsh-composer-prediction/releases/download/v0.8.0-beta.4/dsh-composer-prediction-desktop-demo.mp4)
 
 ## Install
 

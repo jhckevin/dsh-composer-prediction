@@ -9,9 +9,9 @@ DeepSeek Harness 的非官方下一条消息预测插件。助手正常回复结
 
 优先复用上下文缓存，逐次记录预测费用。支持 DeepSeek、OpenAI Responses、Anthropic Messages 和 Chat Completions。
 
-![输入框组件实测](../assets/screenshots/composer-zh.png)
+[![桌面实录：下一条消息预测、Tab 采纳与费用](../assets/screenshots/desktop-demo.gif)](https://github.com/jhckevin/dsh-composer-prediction/releases/download/v0.8.0-beta.4/dsh-composer-prediction-desktop-demo.mp4)
 
-*真实插件组件的测试截图，使用演示对话；不是用户聊天记录。*
+Windows DSH Desktop 0.2.2-rc.5 实录，插件 0.8.0-beta.3。演示会话使用合成题材，界面金额是本次会话的估算。 [查看完整 MP4（25 秒）](https://github.com/jhckevin/dsh-composer-prediction/releases/download/v0.8.0-beta.4/dsh-composer-prediction-desktop-demo.mp4)
 
 ## 安装
 
