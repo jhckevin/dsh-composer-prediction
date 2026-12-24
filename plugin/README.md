@@ -1,11 +1,13 @@
 # DSH Composer Prediction
 
 
-当前版本：**0.8.0-beta.4**（beta）。
+当前版本：**0.8.0-beta.7**（beta）。
 
 [English](README.en.md) · [安装](#安装) · [功能介绍](docs/features.zh-CN.md) · [架构](docs/architecture.zh-CN.md) · [边界与费用](docs/boundaries.zh-CN.md)
 
 DeepSeek Harness 的非官方下一条消息预测插件。助手正常回复结束后，在空输入框里显示建议；按 **Tab** 填入可编辑草稿，发送仍由你决定。
+
+新版沿用主会话模型，默认使用 5.3 提示词。已适配 DSH 0.3.0-rc.5 的历史会话读取接口，保留 0.2.2 的旧接口。升级时保留自定义提示词、黑名单和费用记录。
 
 优先复用上下文缓存，逐次记录预测费用。支持 DeepSeek、OpenAI Responses、Anthropic Messages 和 Chat Completions。
 

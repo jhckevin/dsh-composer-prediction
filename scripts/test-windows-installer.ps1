@@ -7,12 +7,12 @@ try{
  $fake=Join-Path $folder 'dsh.cmd';Set-Content -LiteralPath $fake -Value '@exit /b 99' -Encoding ascii
  $archive=Join-Path $folder 'test.tgz';[IO.File]::WriteAllText($archive,'fixture archive, not an installable package')
  $hash=(Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
- @{name='@jhckevin/dsh-composer-prediction';version='0.8.0-beta.4';file='test.tgz';sha256=$hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $folder 'package-manifest.json') -Encoding utf8
+ @{name='@jhckevin/dsh-composer-prediction';version='0.8.0-beta.7';file='test.tgz';sha256=$hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $folder 'package-manifest.json') -Encoding utf8
  $script=Join-Path $folder 'install.ps1'
  $errors=$null;[Management.Automation.Language.Parser]::ParseFile($script,[ref]$null,[ref]$errors) | Out-Null
  if($errors.Count){throw 'PowerShell syntax check failed'}
  $online=(& $script -DshCliPath $fake -DryRun) | ConvertFrom-Json
- if($online.arguments -notcontains '@jhckevin/dsh-composer-prediction@0.8.0-beta.4'){throw 'Online package mismatch'}
+ if($online.arguments -notcontains '@jhckevin/dsh-composer-prediction@0.8.0-beta.7'){throw 'Online package mismatch'}
  $offline=(& $script -DshCliPath $fake -Offline -DryRun) | ConvertFrom-Json
  if($offline.arguments -notcontains $archive){throw 'Offline package mismatch'}
  [IO.File]::WriteAllText($archive,'corrupt')
@@ -52,7 +52,7 @@ exit /b 0
  if(-not $process.WaitForExit(15000)){$process.Kill();throw 'Batch launcher timed out'}
  if($process.ExitCode -ne 0){throw ('Batch launcher failed: '+$process.StandardError.ReadToEnd())}
  $arguments=Get-Content -LiteralPath $logFile -Raw
- if(-not $arguments.Contains('@jhckevin/dsh-composer-prediction@0.8.0-beta.4') -or -not $arguments.Contains('--profile desktop')){throw 'Batch launcher argument mismatch'}
+ if(-not $arguments.Contains('@jhckevin/dsh-composer-prediction@0.8.0-beta.7') -or -not $arguments.Contains('--profile desktop')){throw 'Batch launcher argument mismatch'}
  Write-Output 'Default Windows launcher: 1 check passed with a fake CLI; no policy change or DSH install'
 }finally{
  $resolved=[IO.Path]::GetFullPath($cmdFolder);$temp=[IO.Path]::GetFullPath([IO.Path]::GetTempPath())

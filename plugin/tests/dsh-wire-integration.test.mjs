@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { source,mountHost,collect } from './support/mount-host.mjs';
+import { source,mountHost,collect,createHostSession } from './support/mount-host.mjs';
 import * as native from '../lib/dsh-native.mjs';
 const {llmCore:core,deepSeekModule:canonical}=source;
 const MODEL='deepseek-flash',BASE_URL='https://wire-fixture.invalid/anthropic';
@@ -29,7 +29,7 @@ function mockFetch(t){
  t.after(()=>{globalThis.fetch=original;});return calls;
 }
 async function richSession(h,{files=false}={}){
- const session=h.ctx.sessions.create(source.SessionId('wire-parent'));
+ const session=await createHostSession(h.ctx,'wire-parent');
  session.append('turn/start',{turn:1});session.append('step/start',{turn:1,step:1});
  const config={provider:'deepseek-parent',model:MODEL,reasoningEffort:'high',maxTokens:128,temperature:0.2};
  const read={name:'read',description:'Read a local file',parameters:{type:'object',properties:{path:{type:'string'}}}};

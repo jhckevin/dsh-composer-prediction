@@ -12,9 +12,10 @@ await mkdir(join(root,'.qa'),{recursive:true});
 await writeFile(join(root,'.qa/package.json'),'{"private":true,"type":"module"}\n');
 const modules=join(root,'.qa/node_modules');
 try{await lstat(modules)}catch(e){if(e.code!=='ENOENT')throw e;await symlink(join(root,'node_modules'),modules,process.platform==='win32'?'junction':'dir')}
+export async function prepareReference(commit,archiveHash,reference=join(root,'reference/full-source/deepseek-harness-'+commit)){
 try{await access(join(reference,'packages'));console.log('Using pinned DSH source:',reference)}
 catch(e){
- if(process.env.DSH_REFERENCE_SOURCE)throw Error('DSH_REFERENCE_SOURCE must contain packages/ and vendor/');
+ if(reference===process.env.DSH_REFERENCE_SOURCE)throw Error('DSH_REFERENCE_SOURCE must contain packages/ and vendor/');
  const base=join(root,'reference/full-source');await mkdir(base,{recursive:true});
  const archive=join(root,'reference/dsh-'+commit+'.tar.gz');
  let bytes;
@@ -31,3 +32,8 @@ catch(e){
  await access(join(reference,'packages'));
  console.log('Pinned DSH archive verified and extracted');
 }
+
+ return reference;
+}
+await prepareReference(commit,archiveHash,reference);
+export const modern=await prepareReference('42235f1263a2e7bd2e07617d27f498dcbb77a261','a8d8272405fa27f59e688aaa9a3747f70c0ed8db6b47e54328a250ae69437c94');

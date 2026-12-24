@@ -12,30 +12,30 @@
   "licenseSources": {
     "js-tiktoken": "https://raw.githubusercontent.com/dqbd/tiktoken/main/LICENSE"
   },
-  "version": "0.8.0-beta.4",
+  "version": "0.8.0-beta.7",
   "codexReferenceCommit": "d2f76324729d7c4a2b3225cfe42c7dbf162d98b7",
-  "codexRemotePromptIncluded": false,
   "builtOn": "remote desktop-research-wsl2; no local development or compilation",
   "remoteNodeVersion": "24.22.2",
   "artifacts": {
     "lib/dsh-native.mjs.map": "17619b879a6d3ac566c1fd877655c6b3b6e229461cf4bcb61ca42b39e7a8abd6",
-    "lib/client.js": "94d306bc8b5159e604dd7080d812cf0c6d93fcf11ff651a54547b3b956bfdeb5",
+    "lib/client.js": "07c30a964b6f49fd13043fa667e0450a66efa0dd9d11925b01ae82ed57cb9aab",
     "lib/tokenizer-runtime.mjs": "673d478f7d60996e9f621bc6bd12899e48ea0313d5564d3995e4c0d29478e645",
     "lib/dsh-native.mjs": "289387b9ad14bcfe8f67b3030f0cfdf8e8e53015e03241f94abaa2f570bb152e",
     "lib/schema.mjs.map": "27f2ae8243eae4e473cebb83f00718b3b934851c290f8418331841078b18de19",
-    "lib/client.js.map": "f031848154ba558815012eb36d5bd61f831d0a73ebf1072d395ed4cf50cd7467",
-    "lib/schema.mjs": "d884840a5871239ce3e105de464c35014de7dcbb8f5793aa213b8588cb74de0d"
+    "lib/client.js.map": "538b2e59800dc5a012ec53ad260db2dee3c7cb5591527d35422dfdd445a272e3",
+    "lib/schema.mjs": "d884840a5871239ce3e105de464c35014de7dcbb8f5793aa213b8588cb74de0d",
+    "lib/session-data.mjs": "d83120873092b1c7b81f6fab65854b4390ae06854736047294a324ec9435c0db",
+    "lib/session-data.mjs.map": "34c6ae8c94253f8a612cdeb43683ade91c63aede6936291d4af7c60f6d6c93d5"
   },
   "verification": {
-    "remoteTests": 312,
-    "passed": 312,
+    "remoteTests": 322,
+    "passed": 322,
     "failed": 0,
-    "desktopTarget": "0.2.2-rc.1",
+    "desktopTarget": "0.2.2-rc.1, 0.2.2-rc.5, 0.3.0-rc.5 (source harness, simulated providers)",
     "browserComponents": "beta3 actual React/native primitives with demo data",
     "screenshots": 16,
     "browserGeometryVerified": true,
     "fullNativeDesktopAcceptance": "not claimed; fixed 64-item acceptance denominator unchanged",
-    "npmPublication": "not yet published; verify registry before installation",
     "modelNetworkInRegressionTests": "mocked",
     "nativeFlowBrowserWidths": [
       1160,
@@ -94,7 +94,15 @@
     "capabilityProbes": "none",
     "nativeNoControl": "omit-unadvertised-effort; server thinking unknown",
     "configurable": true,
-    "setting": "reasoningMode: minimum(default) or configured",
-    "minimumCacheCompatibility": "beta2 results reused"
+    "setting": "reasoningMode: minimum(default) or configured"
+  },
+  "sessionReader": {
+    "commit": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+    "archiveSHA256": "a8d8272405fa27f59e688aaa9a3747f70c0ed8db6b47e54328a250ae69437c94"
+  },
+  "prompt": {
+    "template": "5.3",
+    "source": "BV1YrSHztE3w",
+    "defaultWireSha256": "9650bc30bd53b3572e970221c1b564f9b153ce0e44f81d61814487adf227605d"
   }
 }

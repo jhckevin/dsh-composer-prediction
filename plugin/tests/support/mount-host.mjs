@@ -29,14 +29,24 @@ export async function mountHost(t,{plugin=false,enabled=true}={}) {
   class TestWebServer extends Service {
     protocol='http:'; host='localhost';
     constructor(inner){super(inner,'webServer');}
-    register(route) {if(routes.has(route.path))throw new Error('duplicate test route');routes.set(route.path,route);return ()=>routes.delete(route.path);}
+    register(route) {if(routes.has(route.path))throw new Error('duplicate test route');routes.set(route.path,!source.ConnectionAuthentication?route:{...route,handler:async(req,res)=>{
+    const admission=ctx.bail(this,'webserver/authorize',{headers:req.headers,method:req.method,url:new URL(req.url,'http://'+req.headers.host),socket:req.socket},route.auth);
+    if(!admission.peer){res.writeHead(admission.status);res.end();return}
+    return route.handler(req,res,admission.peer)
+  }});return ()=>routes.delete(route.path);}
   }
+  if(source.PersistedSessionDataService)await ctx.plugin(source.PersistedSessionDataService);
   await ctx.plugin(SessionStore);
   await ctx.plugin(SessionProjectionRegistry);
   await ctx.plugin(AgentRegistry);
   await ctx.plugin(LlmRuntime);
   await ctx.plugin(TestWebServer);
-  await ctx.plugin(Object.assign(inner=>{new HostConnectionService(inner,['localhost'],{
+  await ctx.plugin(Object.assign(inner=>{
+   if(source.ConnectionAuthentication){
+    const auth=new source.ConnectionAuthentication(inner);const conn=new HostConnectionService(inner,['localhost']);
+    const peer=conn.createPeer({principal:{kind:'owner'}});
+    auth.register({authenticate:request=>request.headers.authorization==='Bearer test-fixture'?peer:undefined});
+   }else new HostConnectionService(inner,['localhost'],{
     isAuthenticated:request=>request.headers.authorization==='Bearer test-fixture',
     authenticateApi:()=>undefined,
   });},{inject:['webServer']}));
@@ -55,9 +65,17 @@ export async function mountHost(t,{plugin=false,enabled=true}={}) {
   t.after(close);
   return {ctx,directory,routes,adapter,controller,pluginFiber,config,close,strictPlugin:plugin};
 }
+export async function createHostSession(ctx,id){
+ if(!source.PersistedSessionDataService)return ctx.sessions.create(source.SessionId(id));
+ const data=await ctx.sessionData.create(source.buildSessionHeader(source.SessionId(id)));
+ const session=ctx.sessions.prepare(data,{mode:'create'});
+ ctx.sessions.enter(session);
+ ctx.sessions.announce(session);
+ return session;
+}
 export async function completedSession(host,{id='thread-1',tools=true,closed=true,simulateSend=false,activateLoop=true,system='stable system prompt'}={}) {
   const {ctx}=host;
-  const session=ctx.sessions.create(source.SessionId(id));
+  const session=await createHostSession(ctx,id);
  const userMessage=source.createUserMessage({content:[{type:'text',text:'验证前缀缓存'}],source:{kind:'user'}});
  if(simulateSend){session.append('agent/inbox/spliced',{target:'next-turn',start:0,inserted:[userMessage]});session.append('agent/inbox/spliced',{target:'next-turn',start:0,removedCount:1,inserted:[]});}
   session.append('turn/start',{turn:1});

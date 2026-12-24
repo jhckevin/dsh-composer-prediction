@@ -1,3 +1,9 @@
+# 0.8.0-beta.7
+
+- Restore unloaded conversations on DSH 0.3.0-rc.5 using a validated in-memory copy. Keep the legacy 0.2.2 reader and release observation leases on errors.
+- Ship the 5.3 prompt, prompt editor and parent-model sampling from the previews. Upgrade only the unchanged legacy prompt.
+- Test the host integration against 0.2.2-rc.1, 0.2.2-rc.5 and 0.3.0-rc.5.
+
 # 0.8.0-beta.6 preview
 
 Use the recorded Desktop 5.3 payload on the default parent route. Retain custom prompts and profiles, validate single-line suggestions up to 240 characters, and include the prompt in context cost estimates. The optional native transport requires explicit Codex thread and turn mapping.

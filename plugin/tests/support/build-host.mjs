@@ -17,14 +17,25 @@ async function scan(dir) {
     }
   }
 }
-export async function buildIntegrationBundle() {
+export async function buildIntegrationBundle(referenceRoot=reference,sessionOnly=false) {
+  const reference=referenceRoot;
   await scan(join(reference,'vendor')); await scan(join(reference,'packages'));
-  const out = join(project, '.qa/host-integration/source-bundle.mjs');
+  const modern=aliases.has('@deepseek-ai/dsh-session-store');
+  const sessionExports=modern?`
+      export { Session, SessionStore } from '@deepseek-ai/dsh-session-store';
+      export { PersistedSessionDataService } from '@deepseek-ai/dsh-session-data-persisted';
+      export { buildSessionHeader, SessionId, SessionSeq } from '@deepseek-ai/dsh-session';
+      export { ConnectionAuthentication } from '${reference}/packages/client/connection/src/authentication.ts';
+  `:`export { Session, SessionStore, SessionId, SessionSeq } from '@deepseek-ai/dsh-session';`;
+  const out = join(project,sessionOnly?'plugin/lib/session-data.mjs':'.qa/host-integration/source-bundle.mjs');
   await mkdir(dirname(out),{recursive:true});
   const result=await build({
-    stdin:{contents:`
+    stdin:{contents:sessionOnly?`
+      export {checkSessionLog} from '@deepseek-ai/dsh-session';
+      export {ArraySessionData} from '@deepseek-ai/dsh-session-data';
+    `:`
       export { Context, Service, FiberState } from '@deepseek-ai/cordis';
-      export { Session, SessionStore, SessionId, SessionSeq } from '@deepseek-ai/dsh-session';
+      ${sessionExports}
       export * as llmCore from '@deepseek-ai/dsh-llm';
       export * as deepSeekModule from '@deepseek-ai/dsh-llm-deepseek';
       export { createDSHProjection,createDSHHooks } from '${project}/plugin/src/core/dsh-projection.mjs';
@@ -51,6 +62,7 @@ export async function buildIntegrationBundle() {
     }}],
   });
   for(const file of result.outputFiles){const temp=file.path+'.'+process.pid+'.tmp';await writeFile(temp,file.contents);await rename(temp,file.path);}
+  if(sessionOnly)return;
   return import(out+'?t='+Date.now());
 }
 

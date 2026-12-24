@@ -1,7 +1,7 @@
 @echo off
 setlocal
 if not "%~1"=="" goto options
-set "pluginVersion=0.8.0-beta.4"
+set "pluginVersion=0.8.0-beta.7"
 set "dshCli=%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
 if not exist "%dshCli%" set "dshCli=%ProgramFiles%\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
 if not exist "%dshCli%" set "dshCli=%ProgramFiles(x86)%\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"

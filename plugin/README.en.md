@@ -1,11 +1,13 @@
 # DSH Composer Prediction
 
 
-Current release: **0.8.0-beta.4** (beta).
+Current release: **0.8.0-beta.7** (beta).
 
 [简体中文](README.md) · [Features](docs/en/features.md) · [Architecture](docs/en/architecture.md) · [Boundaries](docs/en/boundaries.md)
 
 An unofficial next-message prediction plugin for DeepSeek Harness. After a normal assistant completion, a suggestion appears in the empty composer. **Tab** inserts an editable draft. You decide whether to send it.
+
+Uses the conversation model and template 5.3 by default. Supports the new history API in DSH 0.3.0-rc.5 and the earlier 0.2.2 API. Custom prompts, exclusions and cost records are preserved.
 
 Prioritizes context-cache reuse and records each prediction request's cost. Supports DeepSeek, OpenAI Responses, Anthropic Messages and Chat Completions.
 

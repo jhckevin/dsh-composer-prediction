@@ -48,7 +48,7 @@ ZIP 内附同版本 npm tgz 与 SHA-256。DSH 已安装且其依赖可用时，�
 Releases 附 SHA256SUMS.txt：
 
 ```powershell
-Get-FileHash .\DSH-Composer-Prediction-0.8.0-beta.4-Windows.zip -Algorithm SHA256
+Get-FileHash .\DSH-Composer-Prediction-0.8.0-beta.7-Windows.zip -Algorithm SHA256
 ```
 
 与发布页校验值比较。卸载请在 DSH 的插件详情页操作。保留 ~/.dsh/plugins-data/composer-prediction 可保留配置、黑名单与账本；删除该目录会丢失这些数据。

@@ -188,11 +188,28 @@ export async function createController(ctx,config){
   const live=ctx.sessions.get(id);if(live)return read(live);
   const query=ctx.get('sessionQuery');if(!query)throw Object.assign(Error('History query unavailable'),{code:'HISTORY_UNAVAILABLE'});
   if(typeof query.inspectSession==='function')return query.inspectSession(id,read);
-  // rc.1 exposes a read observation but not inspectSession. Prepare an unpublished
-  // native Session; never enter or announce it, and never create an Agent.
   const observation=await query.observeSession(id,{projectionMode:'none'});
-  try{const session=ctx.sessions.prepare(id,{seed:observation.events,meta:structuredClone(observation.header),inheritedEventCount:observation.inheritedEventCount});return read(session);}
-  finally{observation[Symbol.dispose]?.();}
+  try{
+   if(observation.header?.id!==id)throw Error('Unexpected session observation');
+   const attached=ctx.sessions.get(id);
+   if(attached)return await read(attached);
+   const dataService=ctx.get('sessionData');
+   if(!dataService){
+    // DSH 0.2 owns the event-based preparation API.
+    const session=ctx.sessions.prepare(id,{seed:observation.events,meta:structuredClone(observation.header),inheritedEventCount:observation.inheritedEventCount});
+    return await read(session);
+   }
+   // 0.3 appends a restore marker. Never give the host the original observation as writable data.
+   const {checkSessionLog,ArraySessionData}=await import('../lib/session-data.mjs');
+   const events=observation.data?.readEvents
+    ?await observation.data.readEvents(0,observation.cursor+1):observation.events;
+   const liveNow=ctx.sessions.get(id);
+   if(liveNow)return await read(liveNow);
+   const log=checkSessionLog(id,observation.header,events,observation.inheritedEventCount,'snapshot');
+   const memory=new ArraySessionData(log,dataService);
+   try{return await read(ctx.sessions.prepare(memory,{mode:'restore'}))}
+   finally{await memory.close()}
+  }finally{observation[Symbol.dispose]?.();}
  }
  async function prepareSession(id){
   if(blacklist.evaluate(id).blacklisted)return;

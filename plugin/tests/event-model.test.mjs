@@ -27,7 +27,7 @@ async function catalog(t,h,rows){
   constructor(ctx){super(ctx,'sessionQuery')}
   async listSessions(){return [...data.values()].map(x=>({header:structuredClone(x.session),live:false,persisted:true}))}
   async readSession(id){const x=data.get(id);if(!x)throw Error('missing');return structuredClone(x)}
-  async observeSession(id){const x=data.get(id);if(!x)throw Error('missing');observations++;return {header:structuredClone(x.session),events:structuredClone(x.events),inheritedEventCount:0,[Symbol.dispose](){disposed++}}}
+  async observeSession(id){const x=data.get(id);if(!x)throw Error('missing');observations++;return {...source.PersistedSessionDataService?{cursor:x.events.length-1,data:{readEvents:async(a,b)=>structuredClone(x.events.slice(a,b))}}:{},header:structuredClone(x.session),events:structuredClone(x.events),inheritedEventCount:0,[Symbol.dispose](){disposed++}}}
  }
  await h.ctx.plugin(Query);
  return {data,get observations(){return observations},get disposed(){return disposed}};
@@ -243,4 +243,19 @@ test('a stale cold catalog cut cannot overwrite a newer committed completion aft
 test('a valid prepared source bridges live Session detachment without canceling the independent prediction job',async t=>{
  const h=await mountHost(t),x=await completedSession(h);await h.controller.prepareSession(x.session.id);const sourceSnapshot=h.controller.engine.snapshots.get(x.session.id);const originalGet=h.ctx.sessions.get;
  try{h.ctx.sessions.get=function(id){return id===x.session.id?undefined:originalGet.call(this,id)};assert.equal(h.controller.lifecycle.snapshotCurrent(sourceSnapshot),true)}finally{h.ctx.sessions.get=originalGet}
+});
+
+test('historical reads leave stored events unchanged, release mismatched observations and never mount a session',async t=>{
+ const h=await mountHost(t);
+ const q=await catalog(t,h,[{id:'cold-a',at:Date.now()-5000},{id:'cold-b',at:Date.now()-3000}]);
+ const before=structuredClone(q.data.get('cold-a'));
+ await h.controller.prepareSession('cold-a');
+ assert.deepEqual(q.data.get('cold-a'),before);
+ assert.equal(h.ctx.sessions.get('cold-a'),undefined);
+ q.data.get('cold-b').session.id='not-the-requested-id';
+ await h.controller.prepareSession('cold-b');
+ assert.equal(h.controller.lifecycle.events('cold-b').at(-1).code,'history-read-failed');
+ assert.ok(q.observations>=2);
+ assert.equal(q.observations,q.disposed);
+ assert.equal(h.adapter.calls.length,0);
 });

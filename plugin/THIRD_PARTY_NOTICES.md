@@ -9,3 +9,5 @@ Desktop template 5.3 is transcribed from https://www.bilibili.com/video/BV1YrSHz
 
 0.2 adds Tokenizers.js (Apache-2.0), js-tiktoken and base64-js (MIT), and DeepSeek tokenizer data (MIT, Copyright 2023 DeepSeek). License texts are in licenses/.
 The matching V4/V4.1 plain-text tokenizer pipelines were compared equal after removing AddedTokens and post-processing; production uses one shared plain pipeline.
+
+The in-memory SessionData reader uses DeepSeek Harness 0.3.0-rc.5 (42235f1263a2e7bd2e07617d27f498dcbb77a261), MIT. See licenses/DeepSeek-Harness-LICENSE.
