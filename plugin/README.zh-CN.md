@@ -72,7 +72,7 @@ Windows 没有 `dsh` 命令时，使用 DSH 自带 CLI：
 | 遇到的情况 | 处理与恢复 |
 | --- | --- |
 | 助手未正常完成，或输入框已有草稿 | 不覆盖输入；等待正常完成和可接受状态 |
-| 依据不足 | 返回 `suggestion:false`，本次不显示 |
+| 模型放弃预测 | 返回 `suggestion:null`，本次不显示 |
 | 超长、语言或用户视角不合格 | 默认最多修复一次；可选截断，其他检查仍生效 |
 | 临时网络错误 | 最多额外 3 次网络重试，与修复共用任务计数；可关闭 |
 | 请求已发出但 usage 不全 | 停止自动消费，保留未结算记录；不当作免费失败 |
@@ -136,4 +136,4 @@ setup 下载固定 commit 的 DSH 公共源码，并校验 SHA-256。依赖和�
 
 ## 许可证
 
-[MIT](LICENSE)。包含 DeepSeek Harness 的公共适配器、Schema 和 tokenizer 相关代码；上游版权与许可证见 [第三方说明](THIRD_PARTY_NOTICES.md)。不包含 Codex 私有客户端代码或认证后才能取得的提示词。
+[MIT](LICENSE)。包含 DeepSeek Harness 的公共适配器、Schema 和 tokenizer 相关代码；上游版权与许可证见 [第三方说明](THIRD_PARTY_NOTICES.md)。内置 5.3 提示词按[视频公开展示](https://www.bilibili.com/video/BV1YrSHztE3w/?t=166)转录，未连接 Codex 私有配置接口。

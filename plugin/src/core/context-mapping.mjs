@@ -39,19 +39,23 @@ export function sharedPrefix(a,b){
 }
 export function mappingDescriptor(m){const {header,headerTokens,tokens,model}=m;return {header,headerTokens,tokens,model,units:m.units.map(({hash,tokens})=>({hash,tokens}))};}
 export {cadence} from './loop-watchdog.mjs';
-export function chooseContext(snapshot,{baseline,predictionBaseline,previousSource,previousPlan,quote,observedHitRatio=0.85,targetTokens=32768,minRetainedCacheRatio=0.5,forceMutation=false,qualityCostSlack=0.05}={}){
+export function chooseContext(snapshot,{promptText,baseline,predictionBaseline,previousSource,previousPlan,quote,observedHitRatio=0.85,targetTokens=32768,minRetainedCacheRatio=0.5,forceMutation=false,qualityCostSlack=0.05}={}){
  const mapping=mapContext(snapshot.options),limit=Math.max(0,(snapshot.contextWindow??1048576)-(snapshot.options.maxTokens??4096)-512);
  if(!mapping.valid)return {allowed:false,reason:'mapping-tool-pair',mapping};
  const shared=sharedPrefix(baseline,mapping),retainedRatio=baseline?shared/Math.max(1,baseline.tokens):null;
  if(forceMutation&&baseline&&retainedRatio<minRetainedCacheRatio)
   return {allowed:false,reason:'cache-prefix-loss',mapping,retainedRatio,estimated:true};
  const cost=(tokens,hit)=>quote?.status==='priced'?(Math.max(0,tokens-hit)*quote.rates.input+hit*quote.rates.cacheRead)/1e6:null;
+ // The extra user message costs input tokens but is not part of the shared parent prefix.
+ const measure=counter(snapshot.options.model);
+ const promptCost=promptText?measure.count(promptText)+16:384;
  const candidates=[];
  const add=(strategy,units,note,range={})=>{
   if(!units.length||!paired(units.flatMap(x=>x.messages)))return;
-  const tokens=mapping.headerTokens+units.reduce((n,u)=>n+u.tokens,0)+384;
+  const tailCost=promptCost+(note?measure.count(note)+2:0);
+  const tokens=mapping.headerTokens+units.reduce((n,u)=>n+u.tokens,0)+tailCost;
   if(tokens>limit)return;
-  const mapped={...mapping,units,tokens:tokens-384};
+  const mapped={...mapping,units,tokens:tokens-tailCost};
   const reusable=Math.max(sharedPrefix(baseline,mapped),sharedPrefix(predictionBaseline,mapped));
   const confidence=Math.max(0.5,Math.min(0.98,observedHitRatio));
   const hit=Math.floor(Math.min(reusable,tokens)*confidence/64)*64;
@@ -61,9 +65,11 @@ export function chooseContext(snapshot,{baseline,predictionBaseline,previousSour
  const tailStart=Math.max(0,mapping.units.length-2),tail=mapping.units.slice(tailStart);
  let kept=0;
  if(baseline?.header===mapping.header)while(kept<Math.min(baseline.units.length,tailStart)&&baseline.units[kept].hash===mapping.units[kept].hash)kept++;
- let prefix=mapping.units.slice(0,kept);
- while(prefix.length>1&&mapping.headerTokens+[...prefix,...tail].reduce((n,u)=>n+u.tokens,0)+384>targetTokens)prefix.pop();
  const note='Some older dialogue was omitted. The original first dialogue and the recent complete dialogue are retained. Use only supplied facts and return null if omitted facts or constraints are needed.';
+ const windowCost=promptCost+measure.count(note)+2;
+ let prefix=mapping.units.slice(0,kept);
+ while(prefix.length>1&&mapping.headerTokens+[...prefix,...tail].reduce((n,u)=>n+u.tokens,0)+windowCost>targetTokens)prefix.pop();
+
  if(!snapshot.nativeSampling&&prefix.length&&prefix.length+tail.length<mapping.units.length)
   add('prefix-tail',[...prefix,...tail],note,{prefixCount:prefix.length,tailStart});
  if(!snapshot.nativeSampling&&tailStart>1)
@@ -72,7 +78,7 @@ export function chooseContext(snapshot,{baseline,predictionBaseline,previousSour
  if(!snapshot.nativeSampling&&old?.strategy!=='full'&&Number.isInteger(old?.tailStart)&&previousSource?.header===mapping.header&&
   previousSource.units.every((u,i)=>u.hash===mapping.units[i]?.hash)){
   const frozen=[...mapping.units.slice(0,old.prefixCount),...mapping.units.slice(old.tailStart)];
-  if(mapping.headerTokens+frozen.reduce((n,u)=>n+u.tokens,0)+384<=targetTokens*1.25)
+  if(mapping.headerTokens+frozen.reduce((n,u)=>n+u.tokens,0)+windowCost<=targetTokens*1.25)
    add('frozen-window',frozen,note,{prefixCount:old.prefixCount,tailStart:old.tailStart});
  }
  const feasible=candidates.filter(x=>x.strategy==='full'||x.strategy==='frozen-window'||x.tokens<=targetTokens);

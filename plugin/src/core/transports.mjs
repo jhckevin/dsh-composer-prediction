@@ -322,21 +322,38 @@ async function responsesTransport(profile,snapshot,prompt,{signal,credential,onU
   abort(signal);if(!terminal)throw failure('STREAM_CLOSED','Responses stream ended before terminal response');
   return {text,usage,toolCalled,finishReason,requestMode,...migration?{migration}:{}};
 }
+// ThreadSampleParams, codex-rs 0.179.0. The model override is deliberately absent.
+export function desktopSampleParams({threadId,expectedTurnId},prompt,trigger='live'){
+ if(![threadId,expectedTurnId].every(v=>typeof v==='string'&&v.trim()))throw failure('NATIVE_CAPABILITY_REQUIRED','Source identifiers are missing');
+ if(typeof prompt!=='string'||!prompt.trim()||Buffer.byteLength(prompt)>4000)throw failure('INSTRUCTION_LIMIT','Invalid thread/sample prompt');
+ return {threadId,expectedTurnId,prompt,threadSource:'composer_predictions',turnTrigger:'composer_predictions',disableMcp:true,
+  responsesapiClientMetadata:{prediction_source_thread_id:threadId,prediction_source_turn_id:expectedTurnId,prediction_trigger:trigger}};
+}
+
 /** One physical attempt, no application retry and no tool execution. */
 export async function runTransport(profile,snapshot,prompt,options={}) {
   const {signal,credential,onUsage,parentStream,nativeBridge,deepSeekHooks={}}=options;
   abort(signal);
   if(!profile){
     if(typeof parentStream!=='function')throw failure('NO_BACKEND','parent provider is unavailable');
-    return collectDSHStream(parentStream(requestOptions(null,snapshot,prompt,signal)),{signal,onUsage,requestMode:'parent-adapter'});
+    const parent=requestOptions(null,snapshot,prompt,signal);
+    parent.purpose=options.stage==='repair'?'composer-prediction-repair':'composer-prediction';
+    return collectDSHStream(parentStream(parent),{signal,onUsage,requestMode:'parent-adapter'});
   }
   if(['anthropic-messages','chat-completions'].includes(profile.protocol))return genericTransport(profile,snapshot,prompt,options);
   if(profile.protocol==='responses')return responsesTransport(profile,snapshot,prompt,options);
   if(profile.protocol==='codex-native'){
     if(typeof nativeBridge?.sampleThread!=='function')throw failure('NATIVE_CAPABILITY_REQUIRED','native Codex sampleThread bridge is unavailable');
-    const result=await nativeBridge.sampleThread({snapshot,prompt,signal,onUsage});
+    // Only the bridge knows the real Codex IDs. Never forward a DSH history or invent a turn ID.
+    if(!snapshot.codexSource)throw failure('NATIVE_CAPABILITY_REQUIRED','No mapped Codex source');
+    const params=desktopSampleParams(snapshot.codexSource,prompt,options.trigger);
+    const result=await nativeBridge.sampleThread(params,signal);
+    const usage=normalizeUsage('codex-native',result);
+    await onUsage?.(usage);
     abort(signal);
-    return {...result,requestMode:'codex-native-bridge'};
+    if(result?.sourceTurnId!==params.expectedTurnId)throw failure('STALE_SOURCE','Unexpected Codex source turn');
+    if(result.text!==null&&typeof result.text!=='string')throw failure('NON_TEXT_SAMPLE','Invalid sample response');
+    return {text:result.text,usage,sourceTurnId:result.sourceTurnId,responseId:result.responseId,requestMode:'codex-native-bridge'};
   }
   if(profile.protocol!=='deepseek-messages')throw failure('UNSUPPORTED_PROTOCOL','unsupported prediction transport');
   if(typeof credential!=='string'||!credential)throw failure('CREDENTIAL_UNAVAILABLE','DeepSeek credential is unavailable');

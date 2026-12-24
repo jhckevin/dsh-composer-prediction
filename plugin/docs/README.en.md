@@ -72,7 +72,7 @@ Accounting is per conversation, currency and coverage period. It includes retrie
 | Condition | Behavior and recovery |
 | --- | --- |
 | Unfinished assistant reply or an existing draft | Wait for normal completion and eligible input; never overwrite |
-| Insufficient evidence | Return `suggestion:false`; show nothing for this turn |
+| Abstention | Return `suggestion:null`; show nothing for this turn |
 | Length, language or viewpoint failure | At most one automatic repair; optional truncation still passes other gates |
 | Transient network error | At most 3 additional retries shared across the task; configurable |
 | Dispatched request with incomplete usage | Stop automatic spending; retain unresolved accounting |
@@ -134,4 +134,4 @@ Setup fetches a pinned DSH commit and verifies its SHA-256. Tests mock network/m
 
 ## License
 
-[MIT](../LICENSE). Upstream code and licenses are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md). No proprietary Codex client code or authenticated remote prompt is included.
+[MIT](../LICENSE). Upstream code and licenses are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md). Template 5.3 is transcribed from the [public recording](https://www.bilibili.com/video/BV1YrSHztE3w/?t=166). The plugin does not contact private Codex configuration endpoints.

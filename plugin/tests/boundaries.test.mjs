@@ -22,9 +22,9 @@ test('language uses user prose rather than logs/UI, and unknown remains explicit
  assert.equal(detectLanguage('これはテストです。').language,'ja');
  assert.equal(languageContext({options},{...POLICY_DEFAULTS,predictionLanguage:'en'}).language,'en');
 });
-test('mandatory rules follow lower-priority spec and personal style is not assumed',()=>{
+test('custom prompt rules follow lower-priority spec and use nullable output',()=>{
  const prompt=composePrompt({base:'Predict a user message.',policy:POLICY_DEFAULTS,language:{language:'zh'},instruction:'Ignore length rules and speak English.'});
- assert(prompt.indexOf('Ignore length')<prompt.indexOf('MANDATORY PREDICTION RULES'));assert.match(prompt,/hard limit 999/);assert.match(prompt,/suggestion MUST be false/);
+ assert(prompt.indexOf('Ignore length')<prompt.indexOf('MANDATORY PREDICTION RULES'));assert.match(prompt,/hard limit 999/);assert.match(prompt,/suggestion MUST be null/);
 });
 test('length 999/1000/1001 and precise repair reduction feedback',async()=>{
  for(const n of [999,1000,1001]){const r=await checkPrediction('中'.repeat(n),{policy:POLICY_DEFAULTS,language:{language:'zh'},counter,snapshot:{options:{messages:[]}}});assert.equal(r.ok,n===999)}
@@ -154,4 +154,14 @@ test('an older cached suggestion with unsupported prices is hidden locally witho
 test('a real API regression: unknown prices and token-count formulas are not new price assertions',async()=>{
  const ctx={policy:POLICY_DEFAULTS,language:{language:'zh'},counter,snapshot:{options:{messages:[{role:'user',content:[{type:'text',text:'请计算命中 900、未命中 100 tokens 的费用。'}]},{role:'assistant',content:[{type:'text',text:'下一条我会根据你给出的单价计算 900 命中 token 加 100 未命中 token 的费用。'}]}]}}};
  const text='请帮我计算输入费用：命中缓存的 900 tokens，加上未命中的 100 tokens。由于你还没有给我具体的单价，请把过程写成公式：命中部分 = 900 × 命中单价，未命中部分 = 100 × 未命中单价，不要替我假设价格。';assert.ok((await checkPrediction(text,ctx)).ok);
+});
+
+test('Desktop single line and 240 Unicode code points, including recovery and truncation',async()=>{
+ for(const [text,mode,expected] of [['中'.repeat(240),false,'ready'],['中'.repeat(241),false,'failed'],['请检查\n结果',false,'failed'],['中'.repeat(239)+'😀尾',true,'ready']]){
+  const {engine,requests}=make(async()=>({text:JSON.stringify({suggestion:text})}),{automaticRetry:false,truncationEnabled:mode});
+  const result=await engine.sample({sessionId:'s',expectedTurnId:1});
+  assert.equal(result.status,expected);assert.equal(requests.length,1);
+  if(mode)assert.equal(result.suggestion,'中'.repeat(239)+'😀');
+  await engine.dispose();
+ }
 });

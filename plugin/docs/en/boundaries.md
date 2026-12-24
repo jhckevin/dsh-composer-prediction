@@ -10,7 +10,7 @@ Absence is not always a failure. Check current conversation status, an empty com
 | --- | --- | --- |
 | Assistant error, cancellation, interruption or unfinished reply | No automatic prediction | Retry/continue the main conversation and await normal completion |
 | Draft, attachments, IME, menus or queued send | Hide or prevent acceptance; never overwrite input | Finish the operation; reuse the result if its source remains valid |
-| `suggestion:false` | Abstain for this turn | Continue chatting; abstention is not a network failure |
+| `suggestion:null` | Abstain for this turn | Continue chatting; abstention is not a network failure |
 | Queued or generating | Join the same source's in-flight job | Wait; switching windows does not require another generation |
 | Next user send | Hide the old result and await the next completion | No action needed |
 | Conversation switch or late response | Validate ownership and revision; reject stale output | Check the destination conversation's own status |

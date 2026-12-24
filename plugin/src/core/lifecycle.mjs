@@ -109,7 +109,7 @@ export class SessionLifecycle{
   let baseline=parentMatches?parent.mapping:previous?.cacheRoute===raw.cacheRoute?(old?.mapping??saved):undefined;
   if(!baseline&&raw.parentCacheReusable!==false&&!changed)baseline=mapContext({...raw.options,messages:raw.options.messages.slice(0,-1)});
   const manualMutation=changed&&previous.turnId===raw.turnId&&(!parent||parent.ordinal<=(old?.mainOrdinal??saved?.mainOrdinal??0));
-  const plan=old?.revision===raw.revision&&old.contextWindow===raw.contextWindow&&old.plan?old.plan:chooseContext(raw,{baseline,quote:this.quote(raw),observedHitRatio:old?.observedHitRatio??0.85,
+  const plan=old?.revision===raw.revision&&old.contextWindow===raw.contextWindow&&old.state.configVersion===this.engine.epoch&&old.plan?old.plan:chooseContext(raw,{promptText:this.engine.promptFor?.(raw),baseline,quote:this.quote(raw),observedHitRatio:old?.observedHitRatio??0.85,
    predictionBaseline:old?.predictionMapping??(this.saved.threads[id]?.predictionCacheRoute===raw.cacheRoute?this.saved.threads[id]?.predictionMapping:null),previousSource:old?.mapping,previousPlan:old?.plan,
    qualityCostSlack:this.config.contextQualityCostSlack,targetTokens:this.config.contextTargetTokens,minRetainedCacheRatio:this.config.minRetainedCacheRatio,forceMutation:manualMutation});
   if(!plan.allowed){if(plan.reason==='cache-prefix-loss')this.suspend(id,plan.reason,{retainedRatio:plan.retainedRatio,threshold:this.config.minRetainedCacheRatio});else this.notify(id,plan.reason);this.engine.invalidate(id);return {enabled:true,...this.preference(id),eligible:false,canGenerate:false,reason:plan.reason,retainedRatio:plan.retainedRatio,version:this.version(id),events:this.events(id)}}

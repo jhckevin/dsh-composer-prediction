@@ -114,8 +114,16 @@ test('usage callback survives cancellation and non-cooperating stream cannot blo
 });
 test('native Codex mode requires explicit sampleThread capability, never simulates child requests',async()=>{
  const p=profile('codex-native');await assert.rejects(runTransport(p,snapshot(),'predict'),e=>e.code==='NATIVE_CAPABILITY_REQUIRED');
- let args;const result=await runTransport(p,snapshot(),'predict',{nativeBridge:{sampleThread:async x=>{args=x;return{text:'{"suggestion":null}',toolCalled:false,finishReason:'stop'}}}});
- assert.equal(args.snapshot.sessionId,'main-session');assert.equal(result.requestMode,'codex-native-bridge');
+ const s={...snapshot(),codexSource:{threadId:'native-thread',expectedTurnId:'native-turn'}};
+ let args;const nativeBridge={sampleThread:async x=>{args=x;return{sourceTurnId:'native-turn',text:null,inputTokens:450,cachedInputTokens:400,outputTokens:9}}};
+ await assert.rejects(runTransport(p,snapshot(),'predict',{nativeBridge}),{code:'NATIVE_CAPABILITY_REQUIRED'});
+ const result=await runTransport(p,s,'predict',{nativeBridge,trigger:'catch_up'});
+ assert.equal(args.threadId,'native-thread');assert.equal(args.model,undefined);
+ assert.equal(args.responsesapiClientMetadata.prediction_trigger,'catch_up');
+ assert.equal(result.usage.cacheReadTokens,400);assert.equal(result.text,null);
+ assert.equal(result.requestMode,'codex-native-bridge');
+ s.codexSource.expectedTurnId='new';
+ await assert.rejects(runTransport(p,s,'predict',{nativeBridge}),{code:'STALE_SOURCE'});
 });
 
 test('explicit portable migration keeps visible facts and complete tool pairs with removal metadata',async()=>{

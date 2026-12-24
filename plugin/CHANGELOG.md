@@ -1,3 +1,7 @@
+# 0.8.0-beta.6 preview
+
+Use the recorded Desktop 5.3 payload on the default parent route. Retain custom prompts and profiles, validate single-line suggestions up to 240 characters, and include the prompt in context cost estimates. The optional native transport requires explicit Codex thread and turn mapping.
+
 # 0.8.0-beta.4 - 2026-11-21
 
 Open-source release with Chinese/English documentation, pinned build/test tooling, upstream notices, package repository/topics metadata and a Windows installer bundle. Prediction behavior and cache identities are unchanged from beta.3.

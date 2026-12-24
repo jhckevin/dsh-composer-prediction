@@ -28,7 +28,7 @@ function correction({issues,tokens,policy,language,counter}){
  const fixes=['The previous sample failed local gates: '+issues.join(', ')+'.'];
  if(issues.includes('TOO_LONG'))fixes.push('Previous visible length '+tokens+' '+(counter.name==='utf8-byte-upper-bound'?'UTF-8 bytes':'tokens')+' exceeded '+policy.maxSuggestionTokens+'. Produce at most '+target+'; remove at least '+Math.max(0,tokens-target)+' ('+(tokens?Math.max(0,tokens-target)/tokens*100:0).toFixed(1)+'%) versus that length. Preserve constraints and negation.');
  if(issues.some(x=>/LANGUAGE|SCRIPT/.test(x)))fixes.push('Use REQUIRED '+language.language+(language.script?'-'+language.script:'')+'; translate prose but preserve identifiers.');
- fixes.push('Predict a USER message, never an assistant answer. Obey all original mandatory rules. Never invent authorization, facts or intent; return suggestion:false if evidence is insufficient. No tools, analysis, or labels.');
+ fixes.push('Predict a USER message, never an assistant answer. Obey all original mandatory rules. Never invent authorization, facts or intent; return suggestion:null if evidence is insufficient. No tools, analysis, or labels.');
  return fixes.join('\n');
 }
 export class RecoverySelector{

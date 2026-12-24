@@ -23,8 +23,9 @@ import { UsageLedger, quotePrice } from './core/billing.mjs';
 import { CostGate } from './core/budget.mjs';
 import { createDSHProjection,createDSHHooks } from './core/dsh-projection.mjs';
 import { InstanceLease } from './core/ownership.mjs';
+import {upgradeBuiltin} from './core/recovery.mjs';
 import { PredictionEngine, DEFAULT_PROMPT, DEFAULT_PROMPT_VERSION } from './core/engine.mjs';
-import { runTransport, collectDSHStream } from './core/transports.mjs';
+import { runTransport } from './core/transports.mjs';
 import { mountRpc } from './client/host-rpc.mjs';
 export const name='composer-prediction';
 export const inject=['llm','sessions','agents','connection','webServer'];
@@ -70,7 +71,7 @@ export async function createController(ctx,config){
   resolveCredential:profile=>manager.resolveCredential(profile)
  };
  const saved=await readFile(join(directory,'settings.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return {};throw e});
- const initial={...config,...saved};initial.minRetainedCacheRatio=Math.max(0.5,initial.minRetainedCacheRatio??0.5);
+ const initial=upgradeBuiltin({...config,...saved});initial.minRetainedCacheRatio=Math.max(0.5,initial.minRetainedCacheRatio??0.5);
  if((saved.profileFile??config.profileFile)!=='parent'){await manager.select(saved.profileFile??config.profileFile);selected=saved.profileFile??config.profileFile}
  routePricebooks=(await manager.list()).filter(p=>p.mainRoute);
  const pricedRoute=options=>['deepseek','deepseek-official'].includes(options.provider)?{...options,baseURL:balanceRoute(ctx,profiles,null,{options}).origin}:options;
@@ -100,10 +101,9 @@ export async function createController(ctx,config){
    const core=await import('../lib/dsh-native.mjs');
    return runTransport(profile,snapshot,prompt,{...options,projectDSHOptions:createDSHProjection(ctx,core),deepSeekHooks:createDSHHooks(ctx,core)});
   },
-  parentRun:async(_profile,snapshot,prompt,{signal,onUsage,stage})=>{
-   const options={...snapshot.options,messages:[...snapshot.options.messages,{role:'user',content:[{type:'text',text:prompt}]}],signal,purpose:stage==='repair'?'composer-prediction-repair':'composer-prediction'};
-   return collectDSHStream(ctx.llm.stream(options),{signal,onUsage});
-  },
+  parentRun:(_profile,snapshot,prompt,options)=>runTransport(null,snapshot,prompt,{
+   ...options,parentStream:request=>ctx.llm.stream(request)
+  }),
   audit:async entry=>{
    const path=join(directory,'contexts');await mkdir(path,{recursive:true,mode:0o700});
    const contextId=hash(entry.request);
@@ -222,7 +222,7 @@ export async function createController(ctx,config){
   return {...pref,phase,balance:balanceState(id),events:lifecycle.events(id),watchdog:lifecycle.watchdog.policy(id,record?.mapping.tokens??0),queued:coordinator.pending.has(id)};
  }
  const controller={
-  async profiles(){const instructionInfo=syncInstructions();return {instructionInfo,promptEditor:engine.promptEditor(),blacklist:blacklist.publicState(),profiles:[{id:'parent',filePath:'parent',label:'父请求后端'},...await manager.list()],...engine.settings(),...lifecycle.config,profileFile:selected,activePriceQuote:quotePrice(profiles.current(),new Date().toISOString())}},
+  async profiles(){const instructionInfo=syncInstructions();return {instructionInfo,promptEditor:engine.promptEditor(instructionInfo.text),blacklist:blacklist.publicState(),profiles:[{id:'parent',filePath:'parent',label:'父请求后端'},...await manager.list()],...engine.settings(),...lifecycle.config,profileFile:selected,activePriceQuote:quotePrice(profiles.current(),new Date().toISOString())}},
   blacklist(){return blacklist.publicState()},
   setBlacklist(payload){
    const ids=new Set([...Object.keys(lifecycle.saved.threads),...lifecycle.records.keys(),...engine.snapshots.keys(),...engine.jobs.keys(),...coordinator.pending.keys()]);

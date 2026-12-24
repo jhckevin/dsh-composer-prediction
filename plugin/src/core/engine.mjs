@@ -53,19 +53,22 @@ export class PredictionEngine {
   if(validateOnly)return;this.config={...this.config,...next};this.changed();return this.settings();
  }
  changed(){this.recoverySelector?.clear();this.epoch++;for(const id of this.jobs.keys())this.cancel(id,'configuration_changed');this.results.clear();this.manualOutcomes.clear();this.failureDrafts.clear()}
- settings(){return {enabled:this.config.enabled,prompt:this.config.prompt,promptVersion:this.config.promptVersion,timeoutMs:this.config.timeoutMs,liveSampleRate:this.config.liveSampleRate,catchUpSampleRate:this.config.catchUpSampleRate,...Object.fromEntries(POLICY_KEYS.map(k=>[k,this.config[k]])),profile:this.profiles.publicCurrent?.()??null,promptParity:this.config.promptVersion.startsWith('dsh-')?'reconstructed':'user-supplied-unverified'}}
- promptEditor(){
+ settings(){return {enabled:this.config.enabled,prompt:this.config.prompt,promptVersion:this.config.promptVersion,timeoutMs:this.config.timeoutMs,liveSampleRate:this.config.liveSampleRate,catchUpSampleRate:this.config.catchUpSampleRate,...Object.fromEntries(POLICY_KEYS.map(k=>[k,this.config[k]])),profile:this.profiles.publicCurrent?.()??null,promptParity:this.config.prompt===DEFAULT_PROMPT?'desktop-5.3-base':'user-supplied-unverified'}}
+ promptEditor(instruction=''){
   return {
    defaultPrompt:DEFAULT_PROMPT,
    defaultVersion:DEFAULT_PROMPT_VERSION,
    maxBytes:MAX_BASE_PROMPT_BYTES,
-   rules:composePrompt({base:'',policy:this.config,language:languageContext({},this.config)}).trimStart()
+   rules:composePrompt({base:this.config.prompt,policy:this.config,instruction,language:languageContext({},this.config)}).slice(this.config.prompt.length).trimStart()
   };
  }
  state(id){const s=this.snapshots.get(id);return {sessionId:id,turnId:s?.turnId??null,revision:s?.revision??null,available:!!s&&s.eligible!==false,loading:this.jobs.has(id),result:this.results.get(id)??null,settings:this.settings()}}
+ promptFor(snapshot,profile=this.profiles.current?.()??null){
+  return composePrompt({base:this.config.prompt,contextNote:snapshot.contextNote,policy:this.config,language:languageContext(snapshot,this.config),instruction:snapshot.instructionText??'',counterUnit:selectedTokenizer(profile,snapshot)==='utf8-upper-bound'?'UTF-8 bytes (conservative token proxy)':'tokens'});
+ }
  identity(snapshot){
   const profile=this.profiles.current?.()??null;
-  const epoch=this.epoch,basePrompt=this.config.prompt+(snapshot.contextNote?'\n\n'+snapshot.contextNote:''),prompt=composePrompt({base:basePrompt,policy:this.config,language:languageContext(snapshot,this.config),instruction:snapshot.instructionText??'',counterUnit:selectedTokenizer(profile,snapshot)==='utf8-upper-bound'?'UTF-8 bytes (conservative token proxy)':'tokens'}),scope=profile?profileCacheScope(profile,snapshot.parentConfig??{}):'parent:'+digest(snapshot.parentConfig??{});
+  const epoch=this.epoch,prompt=this.promptFor(snapshot,profile),scope=profile?profileCacheScope(profile,snapshot.parentConfig??{}):'parent:'+digest(snapshot.parentConfig??{});
   const cacheConfig={...this.config};if(cacheConfig.reasoningMode==='minimum')delete cacheConfig.reasoningMode; // Preserve beta2 minimum results without another paid generation.
   const key=digest({cacheSchema:3,scope,revision:snapshot.revision,turn:snapshot.turnId,config:cacheConfig});
   return {profile,epoch,prompt,scope,key};
@@ -112,10 +115,18 @@ export class PredictionEngine {
  }
 
  async evaluate(result,context){
+  if(result.requestMode==='codex-native-bridge'&&result.text===null)return {suggestion:null,abstained:true};
   if(result.toolCalled)throw Object.assign(Error('Tool output is not a user prediction'),{code:'NON_TEXT_SAMPLE'});
   let parsed;try{parsed=parsePrediction(result.text??'')}catch(error){throw Object.assign(error,{validation:true,raw:result.text??'',issues:['INVALID_JSON'],tokens:await context.counter.count(result.text??'')})}
   if(parsed.abstained)return {suggestion:null,abstained:true};
-  const check=await checkPrediction(parsed.suggestion,context);
+  let text=parsed.suggestion,clipped=false;
+  const desktop=context.policy.prompt===DEFAULT_PROMPT;
+  if(desktop&&context.policy.truncationEnabled&&Array.from(text).length>240){
+   text=Array.from(text).slice(0,240).join('').trimEnd();clipped=true;
+  }
+  const check=await checkPrediction(text,context);
+  if(clipped)check.truncated=true;
+  if(desktop&&(/[\r\n\u2028\u2029]/u.test(check.text)||Array.from(check.text).length>240))check.issues.push('DESKTOP_ONE_LINE_240');
   if(['max_tokens','length'].includes(result.finishReason))check.issues.push('PROVIDER_TRUNCATED');
   if(check.issues.length)throw Object.assign(Error('Local validation failed'),{code:'VALIDATION_FAILED',validation:true,raw:parsed.suggestion,issues:check.issues,tokens:check.tokens,counter:check.counter});
   return {suggestion:check.text,validation:check};
@@ -146,7 +157,7 @@ export class PredictionEngine {
    const run=profile?this.run:this.parentRun;if(!run)throw Object.assign(Error('Backend unavailable'),{code:'NO_BACKEND'});
    this.onEvent(stage==='repair'?'validation-repair':'prediction-request',snapshot,{number,stage});
    let aborted;const cancelled=new Promise((_,reject)=>{aborted=()=>reject(signal.reason??Object.assign(Error('Cancelled'),{code:'CANCELLED'}));signal.addEventListener('abort',aborted,{once:true})});
-   try{signal.throwIfAborted();dispatched=true;transportResult=await Promise.race([run(profile,snapshot,prompt,{signal,credential,onUsage:x=>{if(!settled)usage=x},stage}),cancelled])}finally{signal.removeEventListener('abort',aborted)}
+   try{signal.throwIfAborted();dispatched=true;transportResult=await Promise.race([run(profile,snapshot,prompt,{signal,credential,onUsage:x=>{if(!settled)usage=x},stage,trigger}),cancelled])}finally{signal.removeEventListener('abort',aborted)}
    if(transportResult.usage)usage=transportResult.usage;signal.throwIfAborted();
    if(this.validateSnapshotAsync&&!await this.validateSnapshotAsync(sourceSnapshot))throw Object.assign(Error('Source changed after response'),{code:'STALE_SOURCE'});
    if(this.enforceBilling&&priceUsage(usage,quote).status==='unpriced'){throw Object.assign(Error('Provider did not return complete usage; automatic retries stopped'),{code:'BILLING_UNRECONCILED'})}
@@ -179,6 +190,8 @@ export class PredictionEngine {
    if(this.epoch===epoch&&this.snapshots.get(sourceSnapshot.sessionId)===sourceSnapshot&&(!controller.signal.aborted||controller.signal.reason?.code==='TIMEOUT')){this.storeResult(snapshot.sessionId,key,reply);}return reply;
   };
   try{
+   // A DSH session alone has no authority to sample a separate Codex thread.
+   if(profile?.protocol==='codex-native'&&!snapshot.codexSource)return failure('NATIVE_CAPABILITY_REQUIRED');
    const prepared=await this.prepareReasoning({profile,snapshot,mode:this.config.reasoningMode,signal:controller.signal});
    profile=prepared.profile;snapshot=prepared.snapshot;currentSnapshot=snapshot;currentProfile=profile;
    scope+=':reasoning:'+digest(prepared.decision??null);
