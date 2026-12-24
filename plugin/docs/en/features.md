@@ -57,7 +57,7 @@ Configuration changes do not automatically buy another prediction for the curren
 
 ## Instructions and local gates
 
-The default uses [Desktop template 5.3 shown in the recording](https://www.bilibili.com/video/BV1YrSHztE3w/?t=166). The body has 1,127 characters and the JSON wrapper brings the total to 1,296. It follows the conversation model and session identity and appends one user message. The template asks for one line in the user’s voice, up to 240 characters, or `null` for personal, emotional or interpersonal matters and quiz spoilers.
+The default prompt matches [Composer Predictions prompt 5.3 in the official Codex desktop client, as shown in a public recording](https://www.bilibili.com/video/BV1YrSHztE3w/?t=166). The body has 1,127 characters and the JSON wrapper brings the total to 1,296. It follows the conversation model and session identity and appends one user message. The template asks for one line in the user’s voice, up to 240 characters, or `null` for personal, emotional or interpersonal matters and quiz spoilers.
 
 Edit `instruction_prediction.md` in the plugin data directory for personal constraints. Mandatory reliability rules take precedence.
 

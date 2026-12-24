@@ -7,7 +7,11 @@ Current release: **0.8.0-beta.7** (beta).
 
 An unofficial next-message prediction plugin for DeepSeek Harness. After a normal assistant completion, a suggestion appears in the empty composer. **Tab** inserts an editable draft. You decide whether to send it.
 
-Uses the conversation model and template 5.3 by default. Supports the new history API in DSH 0.3.0-rc.5 and the earlier 0.2.2 API. Custom prompts, exclusions and cost records are preserved.
+**The default prompt matches version 5.3 of the Composer Predictions prompt in the official Codex desktop client.** Predictions use the conversation model by default.
+
+We transcribed the prompt and JSON output rules from a [public recording](https://www.bilibili.com/video/BV1YrSHztE3w/?t=166). A [regression test](https://github.com/jhckevin/dsh-composer-prediction/blob/v0.8.0-beta.7/plugin/tests/desktop53.test.mjs#L9-L29) checks the full text. The version number refers to the prompt. Your DSH session or plugin profile determines the model.
+
+Supports the new history API in DSH 0.3.0-rc.5 and the earlier 0.2.2 API. Custom prompts, exclusions and cost records are preserved.
 
 Prioritizes context-cache reuse and records each prediction request's cost. Supports DeepSeek, OpenAI Responses, Anthropic Messages and Chat Completions.
 

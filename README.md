@@ -8,7 +8,11 @@
 
 DeepSeek Harness 的非官方下一条消息预测插件。助手正常回复结束后，在空输入框里显示建议；按 **Tab** 填入可编辑草稿，发送仍由你决定。
 
-新版沿用主会话模型，默认使用 5.3 提示词。已适配 DSH 0.3.0-rc.5 的历史会话读取接口，保留 0.2.2 的旧接口。升级时保留自定义提示词、黑名单和费用记录。
+**默认提示词对齐 Codex 官方客户端的 Composer Predictions 5.3 版提示词**，预测沿用主会话模型。
+
+我们按[公开视频中的请求](https://www.bilibili.com/video/BV1YrSHztE3w/?t=166)转录了提示词正文和 JSON 输出约束。[回归测试](https://github.com/jhckevin/dsh-composer-prediction/blob/v0.8.0-beta.7/plugin/tests/desktop53.test.mjs#L9-L29)逐字校验完整文本。5.3 指提示词版本，实际模型由 DSH 会话或插件配置决定。
+
+已适配 DSH 0.3.0-rc.5 的历史会话读取接口，保留 0.2.2 的旧接口。升级时保留自定义提示词、黑名单和费用记录。
 
 优先复用上下文缓存，逐次记录预测费用。支持 DeepSeek、OpenAI Responses、Anthropic Messages 和 Chat Completions。
 
