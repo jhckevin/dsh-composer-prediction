@@ -29,7 +29,13 @@ if($Offline){
  if([IO.Path]::GetFileName([string]$manifest.file) -cne $manifest.file){throw 'Invalid bundled filename'}
  $package=Join-Path $PSScriptRoot $manifest.file
  if(-not (Test-Path -LiteralPath $package -PathType Leaf)){throw 'Bundled npm archive is missing'}
- $actual=(Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+ # Windows PowerShell launched by another shell may lack the Get-FileHash module.
+ $hasher=[System.Security.Cryptography.SHA256]::Create()
+ try{
+  $stream=[System.IO.File]::OpenRead($package)
+  try{$actual=[System.BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-','').ToLowerInvariant()}
+  finally{$stream.Dispose()}
+ }finally{$hasher.Dispose()}
  if($actual -cne $manifest.sha256){throw 'Bundled npm archive checksum mismatch'}
  if($package -match '[&|<>^%!"\r\n]'){throw 'Move the extracted ZIP to a folder without shell metacharacters for offline installation'}
  $spec=$package
