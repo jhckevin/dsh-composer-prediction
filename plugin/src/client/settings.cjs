@@ -50,7 +50,7 @@ function PromptEditor({state,locked,commit,t}){
    h(Row,{label:h('label',{htmlFor:id+'-version'},t('promptVersion'))},
     h(Input,{id:id+'-version',value:versionValue,disabled:locked,maxLength:256,onChange:e=>update(setVersion,e.target.value)}))));
 }
-function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,configure,refresh,t,UsageView,PriceQuote}){
+function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,configure,refresh,upgrade,t,UsageView,PriceQuote}){
  const reasoningId=React.useId(),reasoningHelpId=reasoningId+'-help';
  const state=usePredictionSettings(x=>x),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(false),[saved,setSaved]=React.useState(false),[draft,setDraft]=React.useState({}),[spec,setSpec]=React.useState(null);
  React.useEffect(()=>{void refresh()},[refresh]);
@@ -89,6 +89,7 @@ function PredictionSettings({usePredictionSettings,useBlacklist,setBlacklist,con
  h(Section,{title:t('instructionsTitle'),description:t('instructionPriority'),id:'prediction-instructions'},
  h('details',{className:'cp-disclosure'},h('summary',null,t('extraInstructions')),h('div',{className:'cp-disclosure-content'},h('code',null,'instruction_prediction.md'),h('textarea',{className:'cp-textarea','aria-label':t('extraInstructions'),rows:5,value:specValue,disabled:locked,onChange:e=>setSpec(e.target.value)}),h('div',{className:'cp-editor-footer'},h('span',null,specBytes+' / 8192 bytes'),h(Button,{size:'sm',variant:'outline',disabled:locked||specBytes>8192,onClick:()=>immediate({instructionText:specValue})},t('saveInstructions')))))),
  h(Section,{title:t('usageTitle'),description:t('usageHelp'),id:'prediction-usage'},h('div',{className:'cp-section-actions'},h(Button,{size:'sm',variant:'outline',disabled:locked,onClick:()=>{void refresh()}},t('refresh'))),h(UsageView,{usage:state.usage,t})),
+ upgrade&&h(require('./updates.cjs').UpgradeSection,{upgrade,t,Row,Section}),
  h(Section,{title:t('aboutTitle'),id:'prediction-about'},h('div',{className:'cp-about'},h('strong',null,'Composer Prediction · '+brand.version),h('p',null,t('localPreview')),h('p',null,t('nativeUpdateHelp')),h('p',null,t('privacy')),h('details',null,h('summary',null,t('releaseNotes')),h('ul',null,['releaseUI','releaseBlacklist','releaseValidation','releaseCache'].map(k=>h('li',{key:k},t(k))))))),
  h('div',{className:'cp-write-status','aria-live':'polite'},error||state.error?h('p',{role:'alert'},t('settingsSaveError')):saved?h('p',null,t('settingsSaved')):locked?h('p',null,t('settingsSaving')):null));
 }

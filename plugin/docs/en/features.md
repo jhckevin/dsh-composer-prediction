@@ -96,6 +96,8 @@ Unknown prices block prediction before dispatch. Missing final usage after dispa
 
 ## Data and updates
 
+[Host upgrades, automatic checks and recovery](updates.md)
+
 Settings, profiles, blocklists, results and accounting live in `~/.dsh/plugins-data/composer-prediction`. Selected context is sent to the configured model provider. Audit snapshots and diagnostics can contain chat content; do not post the whole data directory in a public issue.
 
 Registry installations use DSH's native version checks, version details and update selection. Offline file sources do not have the same registry update source. See [Windows installation](windows.md) for installation, checksums and offline steps.

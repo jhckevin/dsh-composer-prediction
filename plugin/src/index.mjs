@@ -1,3 +1,4 @@
+import {UpgradeGuard,assess} from './core/updates.mjs';
 import {preparePredictionReasoning} from './core/reasoning-policy.mjs';
 import {BalanceWatchdog} from './core/balance-watchdog.mjs';
 import {balanceRoute,queryDeepSeekBalance} from './core/deepseek-balance.mjs';
@@ -50,6 +51,8 @@ export async function createController(ctx,config){
  const lease=new InstanceLease(join(directory,'owner.sqlite'));
  let ledger,accounting,resultCache,balanceWatchdog;
  try {
+ const updates=new UpgradeGuard(ctx,directory);
+ await updates.protectExisting();
  ledger=new UsageLedger({path:join(directory,'usage.sqlite')});
  await ledger.recoverPending({finishedAt:new Date().toISOString()});
  const initialProfiles=await import('node:fs/promises').then(fs=>fs.readdir(profilesDirectory));
@@ -126,7 +129,7 @@ export async function createController(ctx,config){
  const preparedSources=new Map();
  function readSnapshot(sessionId,preparedSession=null){
   syncInstructions();
-  if(blacklist.evaluate(sessionId).blacklisted)return null;
+  if(!assess(ctx).core||blacklist.evaluate(sessionId).blacklisted)return null;
   if(externalEditing.has(sessionId))return null;
   const live=ctx.sessions.get(sessionId),session=preparedSession??live,agent=ctx.agents.get(sessionId);
   if(!session)return preparedSources.get(sessionId)??null;
@@ -238,10 +241,24 @@ export async function createController(ctx,config){
   let phase=!engine.config.enabled?'disabled':pref.blacklisted?pref.blacklistReason:!pref.threadEnabled?'thread-disabled':pref.suspended?'paused':agent?.status==='running'?'assistant-running':r?.awaitingAssistant?'awaiting-assistant':job&&!job.controller.signal.aborted?'requesting':coordinator.pending.has(id)?'queued':coordinator.currentId===id?'checking':balanceState(id)?.paused&&result?.status!=='ready'?'balance-paused':record&&!record.invalidated&&result?.revision===record.revision?(r?.consumedRevision===record.revision?'accepted':result.status==='ready'?'ready':result.status==='abstained'?'abstained':'failed'):'no-pending-prediction';
   return {...pref,phase,balance:balanceState(id),events:lifecycle.events(id),watchdog:lifecycle.watchdog.policy(id,record?.mapping.tokens??0),queued:coordinator.pending.has(id)};
  }
+ engine.dispatchBlocked=()=>updates.paused||!assess(ctx).core;
  const controller={
+  updates,
+  async upgrade({action,target,enabled}){
+   switch(action){
+    case 'startup':return updates.startup();
+    case 'status':if(updates.pending)await updates.pending;return updates.view();
+    case 'check':return updates.check(true);
+    case 'auto':updates.state.auto=enabled;updates.save(enabled?'autoOn':'autoOff');return updates.view();
+    case 'prepare':return updates.prepare(target,engine.jobs,()=>configurationQueue);
+    case 'resume':return updates.resume();
+    default:return updates.view();
+   }
+  },
   async profiles(){const instructionInfo=syncInstructions();return {instructionInfo,promptEditor:engine.promptEditor(instructionInfo.text),blacklist:blacklist.publicState(),profiles:[{id:'parent',filePath:'parent',label:'父请求后端'},...await manager.list()],...engine.settings(),...lifecycle.config,profileFile:selected,activePriceQuote:quotePrice(profiles.current(),new Date().toISOString())}},
   blacklist(){return blacklist.publicState()},
   setBlacklist(payload){
+   if(updates.preparing)throw Error('Update in progress');
    const ids=new Set([...Object.keys(lifecycle.saved.threads),...lifecycle.records.keys(),...engine.snapshots.keys(),...engine.jobs.keys(),...coordinator.pending.keys()]);
    if(payload.scope==='thread')ids.add(payload.id);
    const before=new Map([...ids].map(id=>[id,blacklist.evaluate(id).blacklistReason]));
@@ -259,7 +276,7 @@ export async function createController(ctx,config){
    if(!snapshot){snapshot=await withSession(sessionId,s=>({sessionId,options:s.requestHeader()?.config??{}}))}return balanceWatchdog.pulse({profile:profiles.current(),snapshot,checkpoint:checkpoint??'explicit',force});
   },
   async bootstrapBalance(reason='startup'){for(const id of balanceWatchdog.pendingSessions())await controller.checkBalance({sessionId:id,checkpoint:reason})},
-  async bootstrapInitial(){if(lifecycle.saved.eventBackfillInitialized)return [];const result=await coordinator.bootstrap();if(result!==null){lifecycle.saved.eventBackfillInitialized=true;lifecycle.persist()}return result},
+  async bootstrapInitial(){if(!assess(ctx).history||!assess(ctx).core)return [];if(lifecycle.saved.eventBackfillInitialized)return [];const result=await coordinator.bootstrap();if(result!==null){lifecycle.saved.eventBackfillInitialized=true;lifecycle.persist()}return result},
   observe(payload){const observation=lifecycle.observe(payload);return {...refresh(payload.sessionId,{force:!!payload.force}),observation}},
   thread({sessionId}){return {...lifecycle.preference(sessionId),newThreadsEnabled:lifecycle.config.newThreadsEnabled}},
   setThread(payload){const value=lifecycle.setThread(payload);if(payload.enabled)void coordinator.bootstrap({ids:[payload.sessionId],reason:'thread-enabled'});return {...value,sessionId:payload.sessionId}},
@@ -270,6 +287,7 @@ export async function createController(ctx,config){
    return {valid,revision:state.revision??null};
   },
   async sample(payload,{signal}={}){
+   if(engine.dispatchBlocked())return {suggestion:null,reason:'upgrade-guard',canRetry:false};
    if(!lifecycle.canSample(payload.sessionId))return {suggestion:null,reason:lifecycle.preference(payload.sessionId).blacklistReason??'inactive',canRetry:false};
    await prepareSession(payload.sessionId);const state=refresh(payload.sessionId,{force:true});
    if(!state.eligible||state.expectedTurnId!==payload.expectedTurnId||(payload.expectedRevision!==undefined&&state.revision!==payload.expectedRevision))return {suggestion:null,reason:'stale',canRetry:false};
@@ -291,6 +309,7 @@ export async function createController(ctx,config){
   },
   cancel(payload){const id=typeof payload==='string'?payload:payload.sessionId,key=id+':'+(payload.leaseId??'view'),group=uiWaiters.get(key);if(group?.size){for(const waiter of group)waiter.abort();return {cancelled:true}}return controller.engine.cancelConsumer(id,payload.leaseId)},
   configure(payload){
+   if(updates.preparing)return Promise.reject(Error('Update in progress'));
    const operation=configurationQueue.then(async()=>{
     const {profileFile,reloadProfile,instructionText:nextInstruction,...allPatch}=payload;
     const lifecyclePatch=Object.fromEntries(LIFECYCLE_KEYS.filter(k=>allPatch[k]!==undefined).map(k=>[k,allPatch[k]]));
@@ -325,7 +344,7 @@ export async function createController(ctx,config){
   },
   async usage({sessionId,...filters}={}){const totals=await accounting.summary(ledger,sessionId,filters);return {...totals.prediction,budget:gate.state(),process:sessionId?processState(sessionId):null,threadAccounting:{...totals.share,main:totals.main,sinceInstall:totals.sinceInstall,unpricedReasons:totals.unpricedReasons,trackingStartedAt:totals.trackingStartedAt}}},
   async *trackMain(options,stream){let generated=false;for await(const chunk of accounting.track(options,stream)){if(['text-delta','block-end','tool-call-delta'].includes(chunk.type))generated=true;if(options.sessionId&&!options.purpose&&generated&&chunk.type==='finish'&&['stop','tool-calls'].includes(typeof chunk.reason==='string'?chunk.reason:chunk.reason?.kind))balanceWatchdog.succeeded({profile:null,snapshot:{sessionId:options.sessionId,options}});if(options.sessionId&&!options.purpose&&chunk.type==='finish'&&chunk.reason?.kind==='error'&&chunk.reason.failure?.code==='QUOTA')balanceWatchdog.rejected({profile:null,snapshot:{sessionId:options.sessionId,options},trigger:'manual_retry'});yield chunk}},
-  async close(){if(closed)return;closed=true;const queued=coordinator.close();lifecycle.close();instructionWatcher?.close();clearImmediate(instructionTimer);await configurationQueue;try{await balanceWatchdog.close();await engine.dispose();await queued}finally{try{await accounting.close()}finally{resultCache.close();lease.close()}}},
+  async close(){if(closed)return;closed=true;updates.close();const queued=coordinator.close();lifecycle.close();instructionWatcher?.close();clearImmediate(instructionTimer);await configurationQueue;try{await balanceWatchdog.close();await engine.dispose();await queued}finally{try{await accounting.close()}finally{resultCache.close();lease.close()}}},
   capture(options){if(options.sessionId&&!options.purpose){contextEvents.flush(options.sessionId);const {signal,messages,...rest}=options;if(lifecycle.active(options.sessionId)){const session=ctx.sessions.get(options.sessionId),header=session?.requestHeader();const canonicalOptions=header?{...header.config,tools:header.tools,toolHistory:session.toolHistory(),sessionId:options.sessionId,messages:session.deriveMessages()}:undefined;lifecycle.captureMain(detached({...rest,messages}),canonicalOptions?detached(canonicalOptions):undefined);}requests.delete(options.sessionId);requests.set(options.sessionId,detached(rest));while(requests.size>64){const id=requests.keys().next().value;requests.delete(id);engine.invalidate(id)}}},
   invalidate(id){requests.delete(id);preparedSources.delete(id);lifecycle.markDirty(id)},
   runtimeDetached(id){const session=ctx.sessions.get(id);if(session){const snapshot=readSnapshot(id,session);if(snapshot)preparedSources.set(id,snapshot)}lifecycle.notify(id,'runtime-detached');coordinator.enqueue(id,'live')},
@@ -348,6 +367,7 @@ export async function createController(ctx,config){
  syncInstructions();
  instructionWatcher=watch(directory,{persistent:false},(_event,file)=>{if(String(file)==='instruction_prediction.md'){clearImmediate(instructionTimer);instructionTimer=setImmediate(()=>{if(!closed)try{syncInstructions()}catch{}})}});
  instructionWatcher.on('error',()=>{instructionError='INSTRUCTION_WATCH';engine.changed()});
+ updates.started();
  return controller;
  }catch(error){try{ledger?.close();await accounting?.close();resultCache?.close()}finally{lease.close()}throw error}
 }

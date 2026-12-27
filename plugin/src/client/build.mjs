@@ -3,7 +3,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const base=dirname(fileURLToPath(import.meta.url)),root=resolve(base,'../..');
 export async function buildClient({name='@local/dsh-composer-prediction',out=resolve(root,'lib/client.js')}={}) {
- const files=['index.cjs','controller.cjs','guards.cjs','locales.cjs','policy-fields.cjs','controls.cjs','placeholder.cjs','events.cjs','onboarding.cjs','blacklist.cjs','settings.cjs','brand.cjs'];
+ const files=['index.cjs','controller.cjs','guards.cjs','locales.cjs','policy-fields.cjs','controls.cjs','placeholder.cjs','events.cjs','onboarding.cjs','blacklist.cjs','settings.cjs','brand.cjs','updates.cjs'];
  const sources=await Promise.all(files.map(name=>readFile(resolve(base,name),'utf8')));
  const modules=files.map((name,i)=>JSON.stringify(name)+':function(module,exports,require){\n'+sources[i]+'\n}').join(',\n');
  const code='window.__ModuleLoader__.load({id:'+JSON.stringify(name)+',factory:(require)=>{\n'+

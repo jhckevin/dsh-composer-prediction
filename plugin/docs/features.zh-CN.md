@@ -96,6 +96,8 @@
 
 ## 数据与更新
 
+[宿主版本变化、自动检查与恢复](updates.zh-CN.md)
+
 设置、配置、黑名单、结果与账本保存在 `~/.dsh/plugins-data/composer-prediction`。选择的上下文会发送给所配置的模型服务商。审计快照和诊断可能含聊天内容，不应把整个数据目录发到公开 issue。
 
 npm 来源安装使用 DSH 原生版本检查，在详情页查看版本、重新检查和选择更新。离线文件来源没有相同的 registry 更新来源。Windows 安装、校验和及离线步骤见 [安装说明](windows.zh-CN.md)。

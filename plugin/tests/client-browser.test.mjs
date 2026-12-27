@@ -15,7 +15,7 @@ const {observable}=require('../src/client/controller.cjs');
 const input=()=>({phase:'plain',draft:'',draftRev:1,attachmentIds:[],occurrences:[],queue:[]});
 const session=()=>({openState:'open',running:false,removed:false,blank:false,awaitingFirstTurn:false,loadingOlder:false,pendingSubmissions:[],subagent:null});
 async function flush(){await act(async()=>{await new Promise(resolve=>setTimeout(resolve,5));});}
-async function fixture({quote={status:'unpriced'},sample,threadAccounting,process,watch,showComposer=true,showCosts=false,emptyRoot=false,hostState={},accept,focus=true,strict=false,showMenu=false,profileFile='parent',blacklistData={workspaces:[],blockedWorkspaces:[],blockedThreads:[],workspaceLookupAvailable:true}}={}){
+async function fixture({upgrades,navigate,quote={status:'unpriced'},sample,threadAccounting,process,watch,showComposer=true,showCosts=false,emptyRoot=false,hostState={},accept,focus=true,strict=false,showMenu=false,profileFile='parent',blacklistData={workspaces:[],blockedWorkspaces:[],blockedThreads:[],workspaceLookupAvailable:true}}={}){
  const dom=new JSDOM('<!doctype html><html><head></head><body><div id="root"></div></body></html>',{url:'http://localhost',pretendToBeVisual:true});
  const window=dom.window,document=window.document;document.hasFocus=()=>focus;window.HTMLElement.prototype.getClientRects=()=>[{left:0,top:0,width:600,height:80}];
  globalThis.window=window;globalThis.document=document;globalThis.HTMLElement=window.HTMLElement;globalThis.Element=window.Element;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
@@ -25,6 +25,7 @@ async function fixture({quote={status:'unpriced'},sample,threadAccounting,proces
  const rpc={async call(channel,method,payload,signal){
   calls.push({channel,method,payload,signal});
   let value=null;
+  if(method==='upgrade'&&upgrades)value=await upgrades(payload);
   if(method==='state'||method==='observe')value={...settings,eligible:true,expectedTurnId:1,revision:'r1',configVersion:1,...hostState};
   if(method==='watch')value=watch?await watch(payload,signal):null;
   if(method==='accept')value=accept?await accept(payload):{valid:true};
@@ -40,6 +41,7 @@ async function fixture({quote={status:'unpriced'},sample,threadAccounting,proces
  }};
  const scope={};
  const ctx={
+  pluginNavigation:navigate?{openBundle:navigate}:null,
   connection:{rpc,generation:connection},sessions:{binding:()=>({ctx:scope,session:sessionSource})},
   conversation:{input:{for:()=>({state:inputSource})}},
   locale:{register:()=>()=>{},bind:()=>key=>localeChoice?(require('../src/client/locales.cjs')[localeChoice][key]??key):key,subscribe:fn=>{localeListeners.add(fn);return()=>localeListeners.delete(fn)}},
@@ -425,5 +427,33 @@ test('prompt editor previews constraints and requires explicit save after edits 
   assert.equal(writes().at(-1).payload.prompt,'Built-in test prompt');
   assert.equal(writes().at(-1).payload.promptVersion,'builtin-v1');
   assert.equal(f.calls.filter(x=>x.method==='sample').length,0);
+ }finally{await f.close()}
+});
+
+test('native update notice and settings hand off only after backup and allow explicit resume',async()=>{
+ const opened=[];
+ const u={host:'0.4.0-rc.1',previous:'0.3.0-rc.5',plugin:'0.8.0',auto:true,checks:{core:true,history:true},status:'available',target:'0.8.1',events:[]};
+ const f=await fixture({showComposer:false,navigate:id=>opened.push(id),upgrades:({action})=>({...u,notice:action==='startup',paused:action==='prepare',backup:'snapshot'})});
+ try{
+  const el=()=>f.document.querySelector('#prediction-updates');
+  const click=async key=>{await act(async()=>[...el().querySelectorAll('button')].find(b=>b.textContent===key).click());await flush()};
+  assert.ok(f.document.querySelector('.cp-upgrade-toast').textContent.includes('0.3.0-rc.5'));
+  assert.ok(el().textContent.includes('0.8.1'));assert.equal(opened.length,0);
+  await click('upPrepare');assert.deepEqual(opened,['@jhckevin/dsh-composer-prediction']);
+  assert.equal(f.document.querySelector('.cp-upgrade-toast'),null);
+  await click('upResume');await click('upCheck');
+  assert.equal(f.calls.filter(x=>x.method==='sample').length,0);
+  assert.ok(f.calls.some(x=>x.payload?.action==='resume'));
+ }finally{await f.close()}
+});
+test('failure preparing the update never opens the native installer',async()=>{
+ let opened=false;
+ const f=await fixture({showComposer:false,navigate:()=>{opened=true},upgrades:({action})=>{
+  if(action==='prepare')throw Error('failure');
+  return {plugin:'0.8.0',auto:true,checks:{core:true,history:true},status:'available',target:'0.8.1',events:[]};
+ }});
+ try{
+  await act(async()=>[...f.document.querySelectorAll('#prediction-updates button')].find(b=>b.textContent==='upPrepare').click());
+  assert.equal(opened,false);assert.match(f.document.querySelector('#prediction-updates').textContent,/upFailure/);
  }finally{await f.close()}
 });

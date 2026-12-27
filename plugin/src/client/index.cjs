@@ -101,6 +101,11 @@ const CSS=`
 @container cp-costs (max-width:660px){.dsh-cost-table-wrap{display:none}.dsh-cost-cards{display:grid;gap:12px}.dsh-thread-cost-view header{flex-wrap:wrap;gap:12px;margin-bottom:24px}.dsh-thread-cost-view header>div{flex:1 1 220px}.dsh-thread-cost-view header button{flex:none}.dsh-process-events ol{padding-inline-start:24px}}
 @container cp-settings (max-width:540px){.cp-page-header{flex-wrap:wrap;gap:10px}.cp-brand h2{font-size:19px}.cp-release-tag{margin-inline-start:50px}.cp-setting-row{padding:15px 14px;gap:12px}.cp-setting-row:has(.cp-select,.cp-number,.cp-control-group){flex-direction:column;align-items:stretch}.cp-setting-row:has(.cp-select,.cp-number,.cp-control-group)>.cp-row-control{max-width:100%;width:100%;justify-content:flex-start}.cp-control-group{flex-direction:row;flex-wrap:wrap;justify-content:flex-start}.cp-select{max-width:100%;min-width:0}.cp-save-bar,.cp-editor-footer{flex-wrap:wrap}.dsh-prediction-settings .dsh-prediction-usage dl{grid-template-columns:repeat(2,minmax(0,1fr))}.cp-settings-page [data-dsh-prediction-blacklist] li{flex-wrap:wrap}.cp-settings-page .dsh-prediction-field{flex-wrap:wrap;min-width:0}.cp-notice{align-items:flex-start}.cp-row-copy p{font-size:12px}}
 
+
+.cp-upgrade-toast{position:fixed;inset-block-start:52px;inset-inline-end:18px;max-width:min(380px,calc(100vw - 36px));box-sizing:border-box;z-index:9999;border:1px solid var(--dsw-alias-border-l2,#8886);padding:18px;border-radius:15px;background:var(--dsw-specific-input-major,Canvas);color:var(--dsw-alias-label-primary,CanvasText);box-shadow:0 8px 36px #0002;line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+.cp-upgrade-toast p{margin:6px 0 12px}
+.cp-upgrade-toast button{color:inherit;background:transparent;border:1px solid var(--dsw-alias-border-l2,#8886);border-radius:9px;padding:7px 12px;margin:2px 8px 2px 0;cursor:pointer}
+.cp-upgrade-toast button:first-of-type{background:var(--dsw-alias-label-primary,CanvasText);color:var(--dsw-specific-input-major,Canvas)}
 @media(max-width:480px){.dsh-prediction-settings-heading{gap:12px}}
 `;
 const inject=['slots','locale','connection','sessions','conversation'];
@@ -135,6 +140,7 @@ function apply(ctx) {
     name:'sidebar.workspaces.session.menu.item',id:'composer-prediction-blacklist',order:451,locale:NS,
     inject:()=>({hooks:{blacklist:client.blacklist},setBlacklist:p=>client.setBlacklist(p)})
   },ThreadBlacklistMenu));
+  ctx.effect(()=>require('./updates.cjs').attach(ctx,client,ctx.locale.bind(NS)),'composer-prediction: updates');
   void client.refreshBlacklist();
   ctx.inject?.(['contextMenus'],()=>ctx.effect(()=>ctx.contextMenus.register({
     id:'composer-prediction.workspace-blacklist',target:'workspace',order:250,
@@ -144,7 +150,7 @@ function apply(ctx) {
   ctx.slots.inject('settings.section',()=>{let off=()=>{};const register=()=>{off();off=ctx.slots.register({
     name:'settings.section',id:'composer-prediction',order:60,locale:NS,label:ctx.locale.bind(NS)('title'),
     inject:()=>({hooks:{predictionSettings:client.settings,blacklist:client.blacklist},setBlacklist:p=>client.setBlacklist(p),
-      configure:patch=>client.configure(patch),refresh:()=>client.refreshSettings()})
+      upgrade:client.upgrade,configure:patch=>client.configure(patch),refresh:()=>client.refreshSettings()})
   },PredictionSettings)};register();const unlisten=ctx.locale.subscribe?.(register)??(()=>{});return()=>{unlisten();off()}});
 }
 module.exports={inject,apply};

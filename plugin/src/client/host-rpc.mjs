@@ -2,8 +2,9 @@
 export const CHANNEL = '/composer-prediction';
 import {POLICY_KEYS,validatePolicy} from '../core/policy.mjs';
 import {LIFECYCLE_KEYS,validateLifecycle} from '../core/lifecycle.mjs';
-const METHODS = new Set(['state','sample','cancel','configure','profiles','usage','observe','thread','setThread','accept','watch','blacklist','setBlacklist','checkBalance']);
+const METHODS = new Set(['upgrade','state','sample','cancel','configure','profiles','usage','observe','thread','setThread','accept','watch','blacklist','setBlacklist','checkBalance']);
 const FIELDS = {
+  upgrade:['action','target','enabled'],
   state:['sessionId'], sample:['sessionId','expectedTurnId','expectedRevision','trigger','leaseId','requestId'],
   watch:['sessionId','afterVersion'],observe:['sessionId','leaseId','sequence','interaction','active','ready','force'],thread:['sessionId'],setThread:['sessionId','enabled'],accept:['sessionId','leaseId','expectedTurnId','expectedRevision','expectedConfigVersion'],
   cancel:['sessionId','leaseId'], configure:['enabled','profileFile','prompt','promptVersion','reloadProfile','instructionText',...POLICY_KEYS,...LIFECYCLE_KEYS],
@@ -22,6 +23,11 @@ export function validatePayload(method,payload) {
     if(payload.expectedRevision!==undefined&&(typeof payload.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(payload.expectedRevision)))invalid('Invalid source revision');
     if(method==='accept'&&payload.expectedRevision===undefined)invalid('Expected source revision');
     if(method==='accept'&&(!Number.isSafeInteger(payload.expectedConfigVersion)||payload.expectedConfigVersion<0))invalid('Expected configuration version');
+  }
+  if(method==='upgrade'){
+    if(!['startup','status','check','prepare','auto','resume'].includes(payload.action))invalid('Unknown upgrade action');
+    if(payload.action==='prepare'&&(typeof payload.target!=='string'||!/^\d+\.\d+\.\d+$/.test(payload.target)||payload.target.length>48))invalid('Expected stable version');
+    if(payload.action==='auto'&&typeof payload.enabled!=='boolean')invalid('Expected boolean');
   }
   if(method==='watch'&&(!Number.isSafeInteger(payload.afterVersion)||payload.afterVersion<0))invalid('Invalid observation version');
   if(method==='observe'){

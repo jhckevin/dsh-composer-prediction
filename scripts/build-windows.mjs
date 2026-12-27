@@ -10,7 +10,7 @@ const pack=JSON.parse(execFileSync('npm',['pack','--ignore-scripts','--pack-dest
 const file=join(release,pack.filename),sha=data=>createHash('sha256').update(data).digest('hex');
 const packageBytes=await readFile(file),folder=join(release,'windows-'+pkg.version);await mkdir(folder,{recursive:true});
 const archiveName='dsh-composer-prediction-'+pkg.version+'.tgz';await copyFile(file,join(folder,archiveName));
-for(const name of ['install.ps1','install.cmd']){let text=await readFile(join(root,'windows',name),'utf8');if(name==='install.cmd')text=text.replace(/set "pluginVersion=[^"]+"/,'set "pluginVersion='+pkg.version+'"');await writeFile(join(folder,name),text);}
+for(const name of ['install.ps1','install.cmd','install-local.cmd']){let text=await readFile(join(root,'windows',name),'utf8');if(name==='install.cmd')text=text.replace(/set "pluginVersion=[^"]+"/,'set "pluginVersion='+pkg.version+'"');await writeFile(join(folder,name),text);}
 await writeFile(join(folder,'README.zh-CN.md'),(await readFile(join(root,'docs/windows.zh-CN.md'),'utf8')).replaceAll('(en/windows.md)','(README.en.md)'));
 await writeFile(join(folder,'README.en.md'),(await readFile(join(root,'docs/en/windows.md'),'utf8')).replaceAll('(../windows.zh-CN.md)','(README.zh-CN.md)'));
 await writeFile(join(folder,'package-manifest.json'),JSON.stringify({name:pkg.name,version:pkg.version,file:archiveName,sha256:sha(packageBytes),integrity:pack.integrity},null,2)+'\n');

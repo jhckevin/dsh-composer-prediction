@@ -2,7 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/@jhckevin/dsh-composer-prediction)](https://www.npmjs.com/package/@jhckevin/dsh-composer-prediction) [![CI](https://github.com/jhckevin/dsh-composer-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/jhckevin/dsh-composer-prediction/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-当前版本：**0.8.0-beta.7**（beta）。
+**0.8.0 正式版** · [Windows 安装包](https://github.com/jhckevin/dsh-composer-prediction/releases/download/v0.8.0/DSH-Composer-Prediction-0.8.0-Windows.zip) · [安全更新](docs/updates.zh-CN.md)
 
 [English](README.en.md) · [安装](#安装) · [功能介绍](docs/features.zh-CN.md) · [架构](docs/architecture.zh-CN.md) · [边界与费用](docs/boundaries.zh-CN.md)
 
@@ -12,7 +12,7 @@ DeepSeek Harness 的非官方下一条消息预测插件。助手正常回复结
 
 我们按[公开视频中的请求](https://www.bilibili.com/video/BV1YrSHztE3w/?t=166)转录了提示词正文和 JSON 输出约束。[回归测试](https://github.com/jhckevin/dsh-composer-prediction/blob/v0.8.0-beta.7/plugin/tests/desktop53.test.mjs#L9-L29)逐字校验完整文本。5.3 指提示词版本，实际模型由 DSH 会话或插件配置决定。
 
-已适配 DSH 0.3.0-rc.5 的历史会话读取接口，保留 0.2.2 的旧接口。升级时保留自定义提示词、黑名单和费用记录。
+支持 DSH 0.4.0-rc.1，保留 0.3 和 0.2.2 的历史会话读取接口。升级时保留自定义提示词、黑名单和费用记录。
 
 优先复用上下文缓存，逐次记录预测费用。支持 DeepSeek、OpenAI Responses、Anthropic Messages 和 Chat Completions。
 
@@ -22,29 +22,31 @@ Windows DSH Desktop 0.2.2-rc.5 实录，插件 0.8.0-beta.3。演示会话使用
 
 ## 安装
 
-需要已安装的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)。当前是 beta，支持的 DSH 范围见 [package.json](plugin/package.json)。
+如果 npm 显示的仍是旧版，请下载上方 ZIP，解压后运行 `install-local.cmd`。旧插件被 DSH 禁用时，也可用这个入口直接安装。
+
+需要已安装的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)。支持的 DSH 范围见 [package.json](plugin/package.json)。
 
 **在 DSH 内安装：** 插件 → 添加插件，输入：
 
 ```text
-@jhckevin/dsh-composer-prediction
+@jhckevin/dsh-composer-prediction@0.8.0
 ```
 
 **从 npm 安装：**
 
 ```sh
-dsh plugin --profile desktop add @jhckevin/dsh-composer-prediction@latest --ignore-scripts --registry=https://registry.npmjs.org/
+dsh plugin --profile desktop add @jhckevin/dsh-composer-prediction@0.8.0 --ignore-scripts --registry=https://registry.npmjs.org/
 ```
 
 Windows 没有 `dsh` 命令时，使用 DSH 自带 CLI：
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add @jhckevin/dsh-composer-prediction@latest --ignore-scripts --registry=https://registry.npmjs.org/
+& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add @jhckevin/dsh-composer-prediction@0.8.0 --ignore-scripts --registry=https://registry.npmjs.org/
 ```
 
 也可从 [Releases](https://github.com/jhckevin/dsh-composer-prediction/releases) 下载 **Windows 安装包 ZIP**，解压后运行 `install.cmd`。它调用 DSH 自带 CLI，不安装全局 Node/npm。详细步骤、离线安装和校验见 [Windows 安装](docs/windows.zh-CN.md)。
 
-从 npm 来源安装后，在插件详情页的“版本”中检查更新。是否下载安装由用户决定；本插件不另设后台更新器。离线文件来源不具备同样的 registry 更新入口。
+在 **设置 → 下一条消息预测 → 版本与安全更新** 查看检查记录。宿主版本变化时自动检查，安装由你确认。详见[备份和恢复](docs/updates.zh-CN.md)。
 
 ## 功能与使用
 

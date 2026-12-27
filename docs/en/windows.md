@@ -24,6 +24,8 @@ Use install.ps1 -DryRun to inspect arguments without installing.
 
 ## Offline
 
+Run `install-local.cmd` to use the included package before the npm version is available.
+
 The ZIP contains the same-version npm tgz and checksum. With DSH and its dependencies already available, use install.ps1 -Offline. It verifies identity, version and SHA-256 before passing the archive to DSH. Corrupt archives are rejected.
 
 File-based installations do not have the same registry update source. Reinstall through the npm command to restore native version checks. For offline installation, use a path without shell metacharacters. Host behavior under every network failure is not claimed as tested.

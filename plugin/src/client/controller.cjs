@@ -89,9 +89,13 @@ class PredictionClient{
  }
  renderDecoration(id,node,text){const e=this.entries.get(id);if(!e)return;const m=[...e.mounts].find(m=>m.node===node);if(m)paint(m,!!text&&this.canUse(e,m),text)}
  bind(sessionId,node,inputActions){
-  const e=this.entry(sessionId),card=node.closest('[data-composer-card]'),binding=this.sessions.binding(sessionId);
-  if(!card||!binding){this.set(e,{status:'unsupported',error:'editor-contract'});return()=>{}}
+  const e=this.entry(sessionId),card=node.closest('[data-composer-card]'),binding=this.sessions?.binding?.(sessionId);
+  if(!card||!binding||typeof this.conversation?.input?.for!=='function'||
+    ['captureInsertion','insertText','persistDraft'].some(k=>typeof inputActions?.[k]!=='function')){this.set(e,{status:'unsupported',error:'editor-contract'});return()=>{}}
   const input=this.conversation.input.for(binding.ctx);
+  if(typeof input?.state?.subscribe!=='function'||typeof binding?.session?.subscribe!=='function'){
+   this.set(e,{status:'unsupported',error:'editor-contract'});return()=>{}
+  }
   const m={node,card,binding,input,inputActions,owner:e.leaseId+':'+globalThis.crypto.randomUUID(),editor:null};e.mounts.add(m);e.activeMount=m;
   const update=()=>{m.editor=card.querySelector('[data-composer-input],[contenteditable][role="textbox"],[contenteditable="true"]');this.update(e)};
   const interaction=()=>{e.activeMount=m;e.interaction=++this.interaction;update()};

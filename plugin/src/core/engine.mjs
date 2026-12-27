@@ -90,6 +90,7 @@ export class PredictionEngine {
   if(!allowDispatch&&trigger!=='manual_retry')return {suggestion:null,reason:'cache-only',canRetry:false,revision:snapshot.revision};
   if(active){this.cancel(sessionId,'replaced');await active.promise.catch(()=>{})}
   if(this.epoch!==epoch||this.snapshots.get(sessionId)!==snapshot)return {suggestion:null,reason:'stale'};
+  if(this.dispatchBlocked?.())return {suggestion:null,reason:'upgrade-guard',canRetry:false};
   const rate=trigger==='manual_retry'?1:trigger==='live'?this.config.liveSampleRate:this.config.catchUpSampleRate;
   // Stable sampling avoids rerolling until the same turn eventually dispatches.
   if(parseInt(key.slice(0,8),16)/0x100000000>=rate)return {suggestion:null,reason:'sampled_out'};

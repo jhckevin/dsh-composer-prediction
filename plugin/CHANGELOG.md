@@ -1,3 +1,10 @@
+# 0.8.0
+
+- Support DSH 0.4.0-rc.1 while retaining the 0.2 and 0.3 adapters.
+- Check for compatible stable updates on launch and host changes. Confirm installation in DSH.
+- Protect settings and SQLite ledgers with local snapshots. Pause new predictions during handoff.
+- Add a verified local installation path for Windows.
+
 # 0.8.0-beta.7
 
 - Restore unloaded conversations on DSH 0.3.0-rc.5 using a validated in-memory copy. Keep the legacy 0.2.2 reader and release observation leases on errors.

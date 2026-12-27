@@ -1,7 +1,7 @@
 # DSH Composer Prediction
 
 
-Current release: **0.8.0-beta.7** (beta).
+**0.8.0 stable** · [Windows installer](https://github.com/jhckevin/dsh-composer-prediction/releases/download/v0.8.0/DSH-Composer-Prediction-0.8.0-Windows.zip) · [Safe updates](en/updates.md)
 
 [简体中文](README.zh-CN.md) · [Features](en/features.md) · [Architecture](en/architecture.md) · [Boundaries](en/boundaries.md)
 
@@ -11,7 +11,7 @@ An unofficial next-message prediction plugin for DeepSeek Harness. After a norma
 
 We transcribed the prompt and JSON output rules from a [public recording](https://www.bilibili.com/video/BV1YrSHztE3w/?t=166). A [regression test](https://github.com/jhckevin/dsh-composer-prediction/blob/v0.8.0-beta.7/plugin/tests/desktop53.test.mjs#L9-L29) checks the full text. The version number refers to the prompt. Your DSH session or plugin profile determines the model.
 
-Supports the new history API in DSH 0.3.0-rc.5 and the earlier 0.2.2 API. Custom prompts, exclusions and cost records are preserved.
+Supports DSH 0.4.0-rc.1 and retains the 0.3 and 0.2.2 history APIs. Custom prompts, exclusions and cost records are preserved.
 
 Prioritizes context-cache reuse and records each prediction request's cost. Supports DeepSeek, OpenAI Responses, Anthropic Messages and Chat Completions.
 
@@ -21,29 +21,31 @@ Recorded on Windows with DSH Desktop 0.2.2-rc.5 and plugin 0.8.0-beta.3. The dem
 
 ## Install
 
-Requires [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). This is a beta; see [package.json](../package.json) for host compatibility.
+If npm still lists an older version, extract the Windows ZIP and run `install-local.cmd`. This also works when DSH blocks the old plugin at startup.
+
+Requires [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). See [package.json](../package.json) for host compatibility.
 
 In DSH, open **Plugins → Add plugin** and enter:
 
 ```text
-@jhckevin/dsh-composer-prediction
+@jhckevin/dsh-composer-prediction@0.8.0
 ```
 
 Or install from npm through DSH:
 
 ```sh
-dsh plugin --profile desktop add @jhckevin/dsh-composer-prediction@latest --ignore-scripts --registry=https://registry.npmjs.org/
+dsh plugin --profile desktop add @jhckevin/dsh-composer-prediction@0.8.0 --ignore-scripts --registry=https://registry.npmjs.org/
 ```
 
 On Windows, if dsh is not on PATH:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add @jhckevin/dsh-composer-prediction@latest --ignore-scripts --registry=https://registry.npmjs.org/
+& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add @jhckevin/dsh-composer-prediction@0.8.0 --ignore-scripts --registry=https://registry.npmjs.org/
 ```
 
 [Releases](https://github.com/jhckevin/dsh-composer-prediction/releases) also provides a **Windows installer ZIP**. Extract it and run install.cmd. It uses DSH's bundled CLI and does not install global Node/npm. See [Windows instructions](en/windows.md) for offline installation and checksums.
 
-Registry installations use DSH's native version checks. Users choose when to install an update. Offline file installations do not have the same registry update source.
+See **Settings → Composer Prediction → Updates and recovery** for checks and backups. Host changes trigger checks. You confirm installation in DSH. [Recovery guide](en/updates.md).
 
 ## Features and usage
 
